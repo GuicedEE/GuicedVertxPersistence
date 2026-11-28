@@ -1,0 +1,13 @@
+{
+  "reflection": [
+    {
+      "type": "com.guicedee.persistence.implementations.SharedReactiveConnectionPool",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    }
+  ]
+}

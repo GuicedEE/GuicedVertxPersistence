@@ -22,9 +22,9 @@
         </license>
     </licenses>
     <scm>
-        <url>https://github.com/GuicedEE/Persistence</url>
-        <connection>scm:git:https://github.com/GuicedEE/Persistence.git</connection>
-        <developerConnection>scm:git:https://github.com/GuicedEE/Persistence.git</developerConnection>
+        <url>https://github.com/GuicedEE/GuicedVertxPersistence</url>
+        <connection>scm:git:https://github.com/GuicedEE/GuicedVertxPersistence.git</connection>
+        <developerConnection>scm:git:https://github.com/GuicedEE/GuicedVertxPersistence.git</developerConnection>
     </scm>
     <developers>
         <developer>
