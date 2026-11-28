@@ -3,11 +3,11 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.1.0 http://maven.apache.org/xsd/maven-4.1.0.xsd">
     <modelVersion>4.1.0</modelVersion>
     <parent>
-        <groupId>com.guicedee</groupId>
+        <groupId>guiced.net</groupId>
         <artifactId>parent</artifactId>
         <version>2.6.0</version>
     </parent>
-    <groupId>com.guicedee</groupId>
+    <groupId>guiced.net</groupId>
     <artifactId>persistence</artifactId>
     <packaging>jar</packaging>
     <version>2.6.0</version>
@@ -46,7 +46,7 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>com.guicedee.modules.services</groupId>
+            <groupId>guiced.net.services</groupId>
             <artifactId>mssql-jdbc</artifactId>
             <scope>test</scope>
         </dependency>
@@ -76,7 +76,7 @@
             <version>${vertx.version}</version>
         </dependency>
         <dependency>
-            <groupId>com.guicedee.modules.services</groupId>
+            <groupId>guiced.net.services</groupId>
             <artifactId>mongodb-driver-reactivestreams</artifactId>
             <optional>true</optional>
         </dependency>
@@ -99,20 +99,20 @@
             <version>${vertx.version}</version>
         </dependency>
         <dependency>
-            <groupId>com.guicedee.modules.services</groupId>
+            <groupId>guiced.net.services</groupId>
             <artifactId>vertx-cassandra</artifactId>
             <optional>true</optional>
         </dependency>
         <dependency>
-            <groupId>com.guicedee</groupId>
+            <groupId>guiced.net</groupId>
             <artifactId>vertx</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.guicedee</groupId>
+            <groupId>guiced.net</groupId>
             <artifactId>client</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.guicedee.modules.representations</groupId>
+            <groupId>guiced.net.representations</groupId>
             <artifactId>json-representation</artifactId>
         </dependency>
         <dependency>
@@ -121,19 +121,19 @@
         </dependency>
 
         <dependency>
-            <groupId>com.guicedee.modules.services</groupId>
+            <groupId>guiced.net.services</groupId>
             <artifactId>hibernate-reactive</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.guicedee.modules.services</groupId>
+            <groupId>guiced.net.services</groupId>
             <artifactId>hibernate-core</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.guicedee</groupId>
+            <groupId>guiced.net</groupId>
             <artifactId>inject</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.guicedee</groupId>
+            <groupId>guiced.net</groupId>
             <artifactId>rest</artifactId>
             <optional>true</optional>
         </dependency>
@@ -148,7 +148,7 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>com.guicedee.modules.services</groupId>
+            <groupId>guiced.net.services</groupId>
             <artifactId>testcontainers</artifactId>
             <scope>test</scope>
         </dependency>
@@ -163,7 +163,7 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>com.guicedee.modules.services</groupId>
+            <groupId>guiced.net.services</groupId>
             <artifactId>vertx-mutiny</artifactId>
             <scope>test</scope>
         </dependency>
@@ -179,7 +179,7 @@
     <build>
         <plugins>
             <plugin>
-                <groupId>com.guicedee.maven</groupId>
+                <groupId>guiced.net.maven</groupId>
                 <artifactId>flatten-maven-plugin</artifactId>
             </plugin>
             <plugin>
@@ -241,28 +241,28 @@
     <dependencyManagement>
         <dependencies>
             <dependency>
-                <groupId>com.guicedee</groupId>
-                <artifactId>guicedee-bom</artifactId>
+                <groupId>guiced.net</groupId>
+                <artifactId>bom</artifactId>
                 <version>${guicedee.version}</version>
                 <scope>import</scope>
                 <type>pom</type>
             </dependency>
             <dependency>
-                <groupId>com.guicedee</groupId>
+                <groupId>guiced.net</groupId>
                 <artifactId>standalone-bom</artifactId>
                 <version>${guicedee.version}</version>
                 <scope>import</scope>
                 <type>pom</type>
             </dependency>
             <dependency>
-                <groupId>com.guicedee</groupId>
+                <groupId>guiced.net</groupId>
                 <artifactId>jakarta-bom</artifactId>
                 <version>${guicedee.version}</version>
                 <scope>import</scope>
                 <type>pom</type>
             </dependency>
             <dependency>
-                <groupId>com.guicedee</groupId>
+                <groupId>guiced.net</groupId>
                 <artifactId>tests-bom</artifactId>
                 <version>${guicedee.version}</version>
                 <scope>import</scope>

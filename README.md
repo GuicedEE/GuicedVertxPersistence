@@ -3,7 +3,7 @@
 Persistence supports explicit model discovery without ClassGraph through `IGuiceDiscovery`. See [SPI registration, XML mappings and persistence-unit boundaries](SPI_DISCOVERY.md).
 
 [![Build](https://github.com/GuicedEE/GuicedVertxPersistence/actions/workflows/build.yml/badge.svg)](https://github.com/GuicedEE/GuicedVertxPersistence/actions/workflows/build.yml)
-[![Maven Central](https://img.shields.io/maven-central/v/com.guicedee/persistence)](https://central.sonatype.com/artifact/com.guicedee/persistence)
+[![Maven Central](https://img.shields.io/maven-central/v/guiced.net/persistence)](https://central.sonatype.com/artifact/guiced.net/persistence)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue)](https://www.apache.org/licenses/LICENSE-2.0)
 
 ![Java 25+](https://img.shields.io/badge/Java-25%2B-green)
@@ -19,7 +19,7 @@ Built on [Hibernate Reactive](https://hibernate.org/reactive/) · [Vert.x SQL Cl
 
 ```xml
 <dependency>
-  <groupId>com.guicedee</groupId>
+  <groupId>guiced.net</groupId>
   <artifactId>persistence</artifactId>
 </dependency>
 ```
@@ -28,7 +28,7 @@ Built on [Hibernate Reactive](https://hibernate.org/reactive/) · [Vert.x SQL Cl
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("com.guicedee:persistence:2.4.1")
+implementation("guiced.net:persistence:2.6.0")
 ```
 </details>
 
