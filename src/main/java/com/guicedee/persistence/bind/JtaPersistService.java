@@ -105,7 +105,21 @@ public class JtaPersistService implements PersistService {
         } else Thread.ofVirtual().name("guicedee-persistence-start").start(initialize);
         return starting;
     }
-    /** Isolated override point for lifecycle verification; normal startup uses the JPA provider. */
+    /** Reuse the normal builder without publishing or replacing a configured persistence service. */
+    public static EntityManagerFactory openAdditionalReactiveFactory(String persistenceUnitName, Map<?, ?> properties,
+                                                                    PersistenceUnitDescriptor descriptor) {
+        java.util.Objects.requireNonNull(descriptor, "Already resolved reactive descriptor");
+        if (!persistenceUnitName.equals(descriptor.getName())
+                || !ReactivePersistenceProvider.class.getName().equals(descriptor.getProviderClassName())
+                || properties.containsKey("jakarta.persistence.provider")
+                || properties.containsKey("javax.persistence.provider")
+                || !(properties.get("hibernate.vertx.pool") instanceof io.vertx.sqlclient.Pool)
+                || !Boolean.FALSE.equals(properties.get("hibernate.vertx.pool.shared")))
+            throw new IllegalArgumentException("Unexpected additional reactive descriptor or provider override");
+        return new JtaPersistService(persistenceUnitName, properties, descriptor).createFactory();
+    }
+
+    /** Build with the descriptor selected by this persistence service. */
     protected EntityManagerFactory createFactory() {
         if (persistenceProperties == null) throw new IllegalStateException("Persistence properties are required");
         var properties = new java.util.HashMap<Object,Object>(persistenceProperties);

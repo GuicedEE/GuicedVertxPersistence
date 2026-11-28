@@ -1,5 +1,7 @@
 package com.guicedee.persistence.test;
 
+import com.guicedee.persistence.bind.JtaPersistService;
+import io.vertx.sqlclient.Pool;
 import java.util.Map;
 import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 import org.hibernate.reactive.provider.ReactivePersistenceProvider;
@@ -30,5 +32,22 @@ class HibernateReactiveProviderSelectionTest {
         var descriptor = mock(PersistenceUnitDescriptor.class);
         when(descriptor.getProviderClassName()).thenReturn(provider);
         assertTrue(ReactiveProviderChecker.isProvider(descriptor, Map.of()));
+    }
+
+    @Test void additionalFactoryRejectsSharedOrMissingPoolAndProviderOverrides() {
+        var descriptor = mock(PersistenceUnitDescriptor.class);
+        var pool = mock(Pool.class);
+        when(descriptor.getName()).thenReturn("ActivityMaster");
+        when(descriptor.getProviderClassName()).thenReturn(provider);
+
+        assertThrows(IllegalArgumentException.class, () -> JtaPersistService.openAdditionalReactiveFactory(
+                "ActivityMaster", Map.of("hibernate.vertx.pool", pool, "hibernate.vertx.pool.shared", true), descriptor));
+        assertThrows(IllegalArgumentException.class, () -> JtaPersistService.openAdditionalReactiveFactory(
+                "ActivityMaster", Map.of("hibernate.vertx.pool.shared", false), descriptor));
+        assertThrows(IllegalArgumentException.class, () -> JtaPersistService.openAdditionalReactiveFactory(
+                "ActivityMaster", Map.of("hibernate.vertx.pool", pool, "hibernate.vertx.pool.shared", false,
+                        "jakarta.persistence.provider", provider), descriptor));
+        assertThrows(IllegalArgumentException.class, () -> JtaPersistService.openAdditionalReactiveFactory(
+                "other-unit", Map.of("hibernate.vertx.pool", pool, "hibernate.vertx.pool.shared", false), descriptor));
     }
 }

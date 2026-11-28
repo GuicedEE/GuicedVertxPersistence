@@ -14,10 +14,12 @@ import com.guicedee.persistence.bind.JtaPersistService;
 import com.guicedee.persistence.implementations.VertxPersistenceModule;
 import io.smallrye.mutiny.Uni;
 import io.vertx.core.Vertx;
+import jakarta.persistence.EntityManagerFactory;
 import jakarta.validation.constraints.NotNull;
 import lombok.extern.log4j.Log4j2;
 import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 import org.hibernate.jpa.boot.spi.PersistenceXmlParser;
+import org.hibernate.reactive.provider.ReactivePersistenceProvider;
 
 import java.util.*;
 
@@ -40,6 +42,23 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>>
      */
     public static void resetDescriptors() {
         PersistenceUnitDescriptors.clear();
+    }
+
+    /**
+     * Opens a caller-owned reactive factory from an already discovered unit.
+     * The caller supplies and retains a separate Vert.x pool, and must close
+     * both resources. This method never replaces the installed unit or its pool.
+     */
+    public static EntityManagerFactory openAdditionalReactiveFactory(String unitName, Map<?, ?> properties) {
+        Objects.requireNonNull(unitName, "Persistence unit name");
+        Objects.requireNonNull(properties, "Persistence properties");
+        var units = PersistenceUnitDescriptors.stream().filter(unit -> unitName.equals(unit.getName())).toList();
+        if (units.size() != 1 || !ReactivePersistenceProvider.class.getName().equals(units.getFirst().getProviderClassName()))
+            throw new IllegalStateException("Registered reactive persistence unit required");
+        if (!(properties.get("hibernate.vertx.pool") instanceof io.vertx.sqlclient.Pool)
+                || !Boolean.FALSE.equals(properties.get("hibernate.vertx.pool.shared")))
+            throw new IllegalArgumentException("An explicit, nonshared Vert.x pool is required");
+        return JtaPersistService.openAdditionalReactiveFactory(unitName, properties, units.getFirst());
     }
 
     /**
