@@ -38,22 +38,29 @@ public class TestMultiConnectionsUni {
     @Inject
     Mutiny.SessionFactory sessionFactory;
 
-    @Inject Verticle1Service verticle1Service;
-    @Inject Verticle2Service verticle2Service;
-    @Inject Verticle3Service verticle3Service;
-    @Inject Verticle4Service verticle4Service;
+    @Inject
+    Verticle1Service verticle1Service;
+
+    @Inject
+    Verticle2Service verticle2Service;
+
+    @Inject
+    Verticle3Service verticle3Service;
+
+    @Inject
+    Verticle4Service verticle4Service;
 
     @BeforeAll
     static void init() {
         log.info("Starting TestMultiConnectionsUni");
 
         System.setProperty("java.util.logging.manager", "org.apache.logging.log4j.jul.LogManager");
-        System.setProperty("vertx.logger-delegate-factory-class-name", "io.vertx.core.logging.Log4j2LogDelegateFactory");
+        System.setProperty(
+                "vertx.logger-delegate-factory-class-name", "io.vertx.core.logging.Log4j2LogDelegateFactory");
         System.setProperty("log4j.level", "INFO");
         LogUtils.addHighlightedConsoleLogger(Level.DEBUG);
         IGuiceContext.registerModule("guiced.persistence.test");
         IGuiceContext.registerModule("com.guicedee.persistence");
-
 
         postgresContainer.start();
 
@@ -98,7 +105,10 @@ public class TestMultiConnectionsUni {
 
         // Take mid-run snapshots while jobs are holding connections
         snapshotPgActivity("mid-run #1");
-        try { Thread.sleep(300); } catch (InterruptedException ignored) {}
+        try {
+            Thread.sleep(300);
+        } catch (InterruptedException ignored) {
+        }
         snapshotPgActivity("mid-run #2");
 
         // Await completion of all
@@ -121,8 +131,10 @@ public class TestMultiConnectionsUni {
             ci.setReactive(true);
 
             io.vertx.sqlclient.SqlClient client = ci.toPooledDatasource();
-            java.util.concurrent.CompletableFuture<Map<String, Long>> cf = new java.util.concurrent.CompletableFuture<>();
-            String sql = "select coalesce(state,'<null>') as state, count(*) as cnt from pg_stat_activity where usename = current_user group by state";
+            java.util.concurrent.CompletableFuture<Map<String, Long>> cf =
+                    new java.util.concurrent.CompletableFuture<>();
+            String sql =
+                    "select coalesce(state,'<null>') as state, count(*) as cnt from pg_stat_activity where usename = current_user group by state";
             client.query(sql).execute().onComplete(ar -> {
                 try {
                     if (ar.succeeded()) {
@@ -139,7 +151,10 @@ public class TestMultiConnectionsUni {
                         cf.completeExceptionally(ar.cause());
                     }
                 } finally {
-                    try { client.close(); } catch (Throwable ignored) {}
+                    try {
+                        client.close();
+                    } catch (Throwable ignored) {
+                    }
                 }
             });
 
@@ -148,9 +163,9 @@ public class TestMultiConnectionsUni {
             long idle = counts.getOrDefault("idle", 0L);
             long other = counts.entrySet().stream()
                     .filter(e -> !e.getKey().equals("active") && !e.getKey().equals("idle"))
-                    .mapToLong(Map.Entry::getValue).sum();
-            log.info("[PG-ACTIVITY] {} -> active={} idle={} other={} detail={}",
-                    label, active, idle, other, counts);
+                    .mapToLong(Map.Entry::getValue)
+                    .sum();
+            log.info("[PG-ACTIVITY] {} -> active={} idle={} other={} detail={}", label, active, idle, other, counts);
         } catch (Throwable t) {
             log.warn("[PG-ACTIVITY] {} -> failed to query pg_stat_activity: {}", label, t.toString());
         }

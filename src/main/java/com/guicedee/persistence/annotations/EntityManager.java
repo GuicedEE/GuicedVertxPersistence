@@ -14,8 +14,7 @@ import java.lang.annotation.*;
 @Inherited
 @Documented
 @BindingAnnotation
-public @interface EntityManager
-{
+public @interface EntityManager {
     /**
      * The name of the entity manager. If not specified, the default package name is used.
      *

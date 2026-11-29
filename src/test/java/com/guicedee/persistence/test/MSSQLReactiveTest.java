@@ -39,7 +39,8 @@ public class MSSQLReactiveTest {
 
     @SuppressWarnings("resource")
     @Container
-    private static final MSSQLServerContainer mssqlContainer = new MSSQLServerContainer("mcr.microsoft.com/mssql/server:2022-latest")
+    private static final MSSQLServerContainer mssqlContainer = new MSSQLServerContainer(
+                    "mcr.microsoft.com/mssql/server:2022-latest")
             .acceptLicense()
             .withPassword(MSSQL_PASSWORD)
             .withStartupTimeout(Duration.ofMinutes(2));
@@ -59,8 +60,7 @@ public class MSSQLReactiveTest {
         System.setProperty("mssql.user", "sa");
         System.setProperty("mssql.password", MSSQL_PASSWORD);
 
-        log.info("MSSQL container started at {}:{}", mssqlContainer.getHost(),
-                mssqlContainer.getMappedPort(1433));
+        log.info("MSSQL container started at {}:{}", mssqlContainer.getHost(), mssqlContainer.getMappedPort(1433));
     }
 
     @Test
@@ -71,34 +71,38 @@ public class MSSQLReactiveTest {
         try {
             // Get the PersistService from Guice
             log.info("Attempting to get PersistService from Guice");
-            JtaPersistService ps = (JtaPersistService) IGuiceContext.get(
-                    Key.get(PersistService.class, Names.named("testMSSQLReactive")));
+            JtaPersistService ps = (JtaPersistService)
+                    IGuiceContext.get(Key.get(PersistService.class, Names.named("testMSSQLReactive")));
             assertNotNull(ps, "PersistService should not be null");
             ps.start();
 
             // Get the SessionFactory from Guice
             log.info("Attempting to get SessionFactory from Guice");
-            Mutiny.SessionFactory sessionFactory = IGuiceContext.get(
-                    Key.get(Mutiny.SessionFactory.class, Names.named("testMSSQLReactive")));
+            Mutiny.SessionFactory sessionFactory =
+                    IGuiceContext.get(Key.get(Mutiny.SessionFactory.class, Names.named("testMSSQLReactive")));
             assertNotNull(sessionFactory, "SessionFactory should not be null");
             log.info("✅ Successfully got SessionFactory from Guice");
 
             // Test opening a session and executing a native query on the Vert.x context
             ReactiveDatabaseTestSupport.assertQuery(sessionFactory, "SELECT 1");
 
-            var connectionInfo = com.guicedee.persistence.implementations.VertxPersistenceModule
-                    .getConnectionModules().keySet().stream()
+            var connectionInfo = com.guicedee.persistence.implementations.VertxPersistenceModule.getConnectionModules()
+                    .keySet()
+                    .stream()
                     .filter(info -> "testMSSQLReactive".equals(info.getPersistenceUnitName()))
-                    .findFirst().orElseThrow();
+                    .findFirst()
+                    .orElseThrow();
             var client = connectionInfo.toPooledDatasource();
             assertNotNull(client, "The native Vert.x MSSQL pool must be created");
             try {
-                var rows = client.query("SELECT 1 AS result").execute().toCompletionStage()
-                        .toCompletableFuture().get(30, java.util.concurrent.TimeUnit.SECONDS);
+                var rows = client.query("SELECT 1 AS result")
+                        .execute()
+                        .toCompletionStage()
+                        .toCompletableFuture()
+                        .get(30, java.util.concurrent.TimeUnit.SECONDS);
                 assertEquals(1, rows.iterator().next().getInteger("result"));
             } finally {
-                client.close().toCompletionStage().toCompletableFuture()
-                        .get(30, java.util.concurrent.TimeUnit.SECONDS);
+                client.close().toCompletionStage().toCompletableFuture().get(30, java.util.concurrent.TimeUnit.SECONDS);
             }
 
         } catch (Exception e) {
@@ -107,4 +111,3 @@ public class MSSQLReactiveTest {
         }
     }
 }
-

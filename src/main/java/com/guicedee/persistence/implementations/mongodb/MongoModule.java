@@ -37,8 +37,7 @@ import lombok.extern.log4j.Log4j2;
  * }</pre>
  */
 @Log4j2
-public abstract class MongoModule<J extends MongoModule<J>>
-        extends AbstractModule
+public abstract class MongoModule<J extends MongoModule<J>> extends AbstractModule
         implements IGuiceModule<J>, IGuicePreDestroy<J> {
 
     private MongoClient mongoClient;
@@ -71,16 +70,15 @@ public abstract class MongoModule<J extends MongoModule<J>>
             mongoClient = MongoClient.createShared(vertx, config, info.getName());
 
             // Bind with @Named qualifier
-            bind(MongoClient.class)
-                    .annotatedWith(Names.named(info.getName()))
-                    .toInstance(mongoClient);
+            bind(MongoClient.class).annotatedWith(Names.named(info.getName())).toInstance(mongoClient);
 
             // If this is the default connection, also bind without @Named
             if (info.isDefaultConnection()) {
                 bind(MongoClient.class).toInstance(mongoClient);
             }
 
-            log.info("✅ MongoClient bound as @Named(\"{}\"){}",
+            log.info(
+                    "✅ MongoClient bound as @Named(\"{}\"){}",
                     info.getName(),
                     info.isDefaultConnection() ? " [default]" : "");
 
@@ -106,4 +104,3 @@ public abstract class MongoModule<J extends MongoModule<J>>
         return 50;
     }
 }
-

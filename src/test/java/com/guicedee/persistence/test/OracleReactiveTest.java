@@ -39,7 +39,8 @@ public class OracleReactiveTest {
 
     @SuppressWarnings("resource")
     @Container
-    private static final GenericContainer<?> oracleContainer = new GenericContainer<>("gvenzl/oracle-free:slim-faststart")
+    private static final GenericContainer<?> oracleContainer = new GenericContainer<>(
+                    "gvenzl/oracle-free:slim-faststart")
             .withExposedPorts(1521)
             .withEnv("ORACLE_PASSWORD", ORACLE_PASSWORD)
             .waitingFor(Wait.forLogMessage(".*DATABASE IS READY TO USE!.*", 1))
@@ -60,8 +61,7 @@ public class OracleReactiveTest {
         System.setProperty("oracle.user", "system");
         System.setProperty("oracle.password", ORACLE_PASSWORD);
 
-        log.info("Oracle container started at {}:{}", oracleContainer.getHost(),
-                oracleContainer.getMappedPort(1521));
+        log.info("Oracle container started at {}:{}", oracleContainer.getHost(), oracleContainer.getMappedPort(1521));
     }
 
     @Test
@@ -72,15 +72,15 @@ public class OracleReactiveTest {
         try {
             // Get the PersistService from Guice
             log.info("Attempting to get PersistService from Guice");
-            JtaPersistService ps = (JtaPersistService) IGuiceContext.get(
-                    Key.get(PersistService.class, Names.named("testOracleReactive")));
+            JtaPersistService ps = (JtaPersistService)
+                    IGuiceContext.get(Key.get(PersistService.class, Names.named("testOracleReactive")));
             assertNotNull(ps, "PersistService should not be null");
             ps.start();
 
             // Get the SessionFactory from Guice
             log.info("Attempting to get SessionFactory from Guice");
-            Mutiny.SessionFactory sessionFactory = IGuiceContext.get(
-                    Key.get(Mutiny.SessionFactory.class, Names.named("testOracleReactive")));
+            Mutiny.SessionFactory sessionFactory =
+                    IGuiceContext.get(Key.get(Mutiny.SessionFactory.class, Names.named("testOracleReactive")));
             assertNotNull(sessionFactory, "SessionFactory should not be null");
             log.info("✅ Successfully got SessionFactory from Guice");
 
@@ -93,4 +93,3 @@ public class OracleReactiveTest {
         }
     }
 }
-

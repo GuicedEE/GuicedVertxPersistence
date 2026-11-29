@@ -42,4 +42,3 @@ public class TestModuleMSSQLReactive extends DatabaseModule<TestModuleMSSQLReact
         return "jdbc/testMSSQLReactive";
     }
 }
-

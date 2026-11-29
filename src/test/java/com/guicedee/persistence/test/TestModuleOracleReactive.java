@@ -43,4 +43,3 @@ public class TestModuleOracleReactive extends DatabaseModule<TestModuleOracleRea
         return "jdbc/testOracleReactive";
     }
 }
-

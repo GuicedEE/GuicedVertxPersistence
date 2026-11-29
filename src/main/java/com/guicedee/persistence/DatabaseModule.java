@@ -30,10 +30,8 @@ import java.util.*;
  */
 @Log4j2
 @EntityManager
-public abstract class DatabaseModule<J extends DatabaseModule<J>>
-        extends AbstractModule
-        implements IGuiceModule<J>,
-        IGuicePostStartup<J>, IGuicePreDestroy<J> {
+public abstract class DatabaseModule<J extends DatabaseModule<J>> extends AbstractModule
+        implements IGuiceModule<J>, IGuicePostStartup<J>, IGuicePreDestroy<J> {
 
     private static final List<PersistenceUnitDescriptor> PersistenceUnitDescriptors = new ArrayList<>();
 
@@ -52,8 +50,13 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>>
     public static EntityManagerFactory openAdditionalReactiveFactory(String unitName, Map<?, ?> properties) {
         Objects.requireNonNull(unitName, "Persistence unit name");
         Objects.requireNonNull(properties, "Persistence properties");
-        var units = PersistenceUnitDescriptors.stream().filter(unit -> unitName.equals(unit.getName())).toList();
-        if (units.size() != 1 || !ReactivePersistenceProvider.class.getName().equals(units.getFirst().getProviderClassName()))
+        var units = PersistenceUnitDescriptors.stream()
+                .filter(unit -> unitName.equals(unit.getName()))
+                .toList();
+        if (units.size() != 1
+                || !ReactivePersistenceProvider.class
+                        .getName()
+                        .equals(units.getFirst().getProviderClassName()))
             throw new IllegalStateException("Registered reactive persistence unit required");
         if (!(properties.get("hibernate.vertx.pool") instanceof io.vertx.sqlclient.Pool)
                 || !Boolean.FALSE.equals(properties.get("hibernate.vertx.pool.shared")))
@@ -75,8 +78,11 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>>
                 return;
             }
             PersistenceUnitDescriptors.addAll(com.guicedee.persistence.implementations.PersistenceDiagnostics.measure(
-                    "persistence-xml", "all", () -> com.guicedee.persistence.implementations.PersistenceDescriptorParser
-                            .parse(urls, parser::parse)).values());
+                            "persistence-xml",
+                            "all",
+                            () -> com.guicedee.persistence.implementations.PersistenceDescriptorParser.parse(
+                                    urls, parser::parse))
+                    .values());
             for (var desc : PersistenceUnitDescriptors) {
                 log.debug("📋 PU Found: {}", desc.getName());
             }
@@ -105,10 +111,16 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>>
         // Ensure we are on a Vert.x context before creating the EntityManagerFactory.
         // runOnContext places us on an event-loop; executeBlocking from that context
         // then runs the blocking work on a worker thread that still has a valid Context.
-        JtaPersistService ps = (JtaPersistService) IGuiceContext.get(Key.get(PersistService.class, Names.named(getPersistenceUnitName())));
-        return List.of(ps.start().replaceWith(true)
-                .onFailure().invoke(t -> log.error("❌ Failed to start PersistService for PU '{}': {}", getPersistenceUnitName(), t.getMessage(), t))
-        );
+        JtaPersistService ps = (JtaPersistService)
+                IGuiceContext.get(Key.get(PersistService.class, Names.named(getPersistenceUnitName())));
+        return List.of(ps.start()
+                .replaceWith(true)
+                .onFailure()
+                .invoke(t -> log.error(
+                        "❌ Failed to start PersistService for PU '{}': {}",
+                        getPersistenceUnitName(),
+                        t.getMessage(),
+                        t)));
     }
 
     /**
@@ -126,7 +138,9 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>>
     }
 
     @Override
-    public Integer shutdownSortOrder() { return Integer.MAX_VALUE - 1000; }
+    public Integer shutdownSortOrder() {
+        return Integer.MAX_VALUE - 1000;
+    }
 
     /**
      * Configures module bindings for the persistence unit.
@@ -137,13 +151,16 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>>
         Properties jdbcProperties = getJDBCPropertiesMap();
         PersistenceUnitDescriptor pu = getPersistenceUnit();
         if (pu == null) {
-            log.error("❌ Unable to register persistence unit with name {} - No persistence unit containing this name was found.", getPersistenceUnitName());
+            log.error(
+                    "❌ Unable to register persistence unit with name {} - No persistence unit containing this name was found.",
+                    getPersistenceUnitName());
             return;
         }
         @SuppressWarnings("unchecked")
-        Set<IPropertiesEntityManagerReader<?>> entityManagerReaders = (Set) IGuiceContext
-                .instance()
-                .getLoader(IPropertiesEntityManagerReader.class, true,
+        Set<IPropertiesEntityManagerReader<?>> entityManagerReaders = (Set) IGuiceContext.instance()
+                .getLoader(
+                        IPropertiesEntityManagerReader.class,
+                        true,
                         ServiceLoader.load(IPropertiesEntityManagerReader.class));
         for (IPropertiesEntityManagerReader<?> entityManagerReader : entityManagerReaders) {
             if (!entityManagerReader.applicable(pu)) {
@@ -177,12 +194,15 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>>
             // are obtained lazily through VertxPersistenceModule when requested.
             var emAnnos = getClass().getAnnotationsByType(EntityManager.class);
             if (emAnnos.length > 0) {
-                JtaPersistModule jpaModule = new JtaPersistModule(getPersistenceUnitName(), connectionBaseInfo, emAnnos[0]);
+                JtaPersistModule jpaModule =
+                        new JtaPersistModule(getPersistenceUnitName(), connectionBaseInfo, emAnnos[0]);
                 jpaModule.properties(jdbcProperties).persistenceUnit(pu);
                 install(jpaModule);
                 VertxPersistenceModule.getConnectionModules().put(connectionBaseInfo, jpaModule);
             } else {
-                throw new Exception(String.format("No EntityManager annotation found on class %s", getClass().getName()));
+                throw new Exception(String.format(
+                        "No EntityManager annotation found on class %s",
+                        getClass().getName()));
             }
         } catch (Throwable T) {
             log.error("❌ Unable to load DB Module [{}] - {}", pu.getName(), T.getMessage(), T);
@@ -205,7 +225,8 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>>
      * @return the connection base info for this unit
      */
     @NotNull
-    protected abstract ConnectionBaseInfo getConnectionBaseInfo(PersistenceUnitDescriptor unit, Properties filteredProperties);
+    protected abstract ConnectionBaseInfo getConnectionBaseInfo(
+            PersistenceUnitDescriptor unit, Properties filteredProperties);
 
     /**
      * Finds the persistence unit descriptor matching {@link #getPersistenceUnitName()}.
@@ -214,8 +235,7 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>>
      */
     private PersistenceUnitDescriptor getPersistenceUnit() {
         for (PersistenceUnitDescriptor PersistenceUnitDescriptor : PersistenceUnitDescriptors) {
-            if (PersistenceUnitDescriptor.getName()
-                    .equals(getPersistenceUnitName())) {
+            if (PersistenceUnitDescriptor.getName().equals(getPersistenceUnitName())) {
                 return PersistenceUnitDescriptor;
             }
         }

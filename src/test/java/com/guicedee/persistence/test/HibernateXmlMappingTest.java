@@ -12,10 +12,22 @@ class HibernateXmlMappingTest {
     public static class LegacyEntity {
         private Long id;
         private String name;
-        public Long getId() { return id; }
-        public void setId(Long id) { this.id = id; }
-        public String getName() { return name; }
-        public void setName(String name) { this.name = name; }
+
+        public Long getId() {
+            return id;
+        }
+
+        public void setId(Long id) {
+            this.id = id;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        public void setName(String name) {
+            this.name = name;
+        }
     }
 
     private void verifyMapping(String xml) {
@@ -33,7 +45,8 @@ class HibernateXmlMappingTest {
         }
     }
 
-    @Test void legacyHbmMappingStillBuildsItsEntityModel() {
+    @Test
+    void legacyHbmMappingStillBuildsItsEntityModel() {
         verifyMapping("""
                 <hibernate-mapping>
                   <class name="%s" table="legacy_entities">
@@ -44,7 +57,8 @@ class HibernateXmlMappingTest {
                 """.formatted(LegacyEntity.class.getName()));
     }
 
-    @Test void standardOrmXmlStillBuildsItsEntityModel() {
+    @Test
+    void standardOrmXmlStillBuildsItsEntityModel() {
         verifyMapping("""
                 <entity-mappings xmlns="https://jakarta.ee/xml/ns/persistence/orm" version="3.2">
                   <entity class="%s" access="PROPERTY">

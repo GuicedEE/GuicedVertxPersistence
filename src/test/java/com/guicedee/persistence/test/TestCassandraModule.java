@@ -20,4 +20,3 @@ public class TestCassandraModule extends CassandraModule<TestCassandraModule> {
                 .setDefaultConnection(true);
     }
 }
-

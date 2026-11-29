@@ -30,7 +30,6 @@ import static org.junit.jupiter.api.Assertions.*;
 @Log4j2
 public class PostgresReactiveTest {
 
-
     // Create a PostgreSQL container with the defined values
     @Container
     private static final PostgreSQLContainer<?> postgresContainer = new PostgreSQLContainer<>("postgres:latest")
@@ -74,23 +73,25 @@ public class PostgresReactiveTest {
     public void testReactivePostgresConnection() throws Exception {
         // Register the PostgreSQL reactive test module
         IGuiceContext.registerModule("guiced.persistence.test");
-        //IGuiceContext.registerModule(new TestModulePostgresReactive());
+        // IGuiceContext.registerModule(new TestModulePostgresReactive());
         IGuiceContext.getContext().inject();
 
         // Get the CallScoper to enter and exit a scope
-      //  CallScoper scoper = IGuiceContext.get(CallScoper.class);
-       // scoper.enter();
+        //  CallScoper scoper = IGuiceContext.get(CallScoper.class);
+        // scoper.enter();
 
         try {
             // Get the PersistService from Guice
             log.info("Attempting to get PersistService from Guice");
-            JtaPersistService ps = (JtaPersistService) IGuiceContext.get(Key.get(PersistService.class, Names.named("testPostgresReactive")));
+            JtaPersistService ps = (JtaPersistService)
+                    IGuiceContext.get(Key.get(PersistService.class, Names.named("testPostgresReactive")));
             assertNotNull(ps, "PersistService should not be null");
             ps.start();
 
             // Get the SessionFactory from Guice
             log.info("Attempting to get SessionFactory from Guice");
-            Mutiny.SessionFactory sessionFactory = IGuiceContext.get(Key.get(Mutiny.SessionFactory.class, Names.named("testPostgresReactive")));
+            Mutiny.SessionFactory sessionFactory =
+                    IGuiceContext.get(Key.get(Mutiny.SessionFactory.class, Names.named("testPostgresReactive")));
             assertNotNull(sessionFactory, "SessionFactory should not be null");
             log.info("Successfully got SessionFactory from Guice");
 
@@ -99,9 +100,7 @@ public class PostgresReactiveTest {
 
         } finally {
             // Exit the scope
-         //   scoper.exit();
+            //   scoper.exit();
         }
     }
-
-
 }

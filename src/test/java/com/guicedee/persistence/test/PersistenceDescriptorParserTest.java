@@ -18,7 +18,9 @@ import java.util.jar.JarOutputStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PersistenceDescriptorParserTest {
-    @TempDir Path directory;
+    @TempDir
+    Path directory;
+
     private static final String OPEN = "<persistence xmlns=\"https://jakarta.ee/xml/ns/persistence\" version=\"3.2\">";
     private static final String UNIT = """
             <persistence-unit name="test" transaction-type="RESOURCE_LOCAL">
@@ -32,7 +34,9 @@ class PersistenceDescriptorParserTest {
 
     private URL xml(String document) throws Exception {
         Path meta = Files.createDirectories(directory.resolve("META-INF"));
-        return Files.writeString(meta.resolve("persistence.xml"), document).toUri().toURL();
+        return Files.writeString(meta.resolve("persistence.xml"), document)
+                .toUri()
+                .toURL();
     }
 
     private static Map<String, PersistenceUnitDescriptor> original(List<URL> urls) {
@@ -53,7 +57,8 @@ class PersistenceDescriptorParserTest {
         assertEquals(expected.getProperties(), actual.getProperties());
     }
 
-    @Test void commonDescriptorsMatchHibernateWithoutUsingItsParser() throws Exception {
+    @Test
+    void commonDescriptorsMatchHibernateWithoutUsingItsParser() throws Exception {
         for (String version : List.of("3.0", "3.1", "3.2")) {
             List<URL> urls = List.of(xml(OPEN.replace("3.2", version) + UNIT + "</persistence>"));
             var actual = PersistenceDescriptorParser.parse(urls, snapshots -> fail("Unexpected JAXB fallback"));
@@ -61,7 +66,8 @@ class PersistenceDescriptorParserTest {
         }
     }
 
-    @Test void defaultsModesPrefixesAndMultipleUnitsMatchHibernate() throws Exception {
+    @Test
+    void defaultsModesPrefixesAndMultipleUnitsMatchHibernate() throws Exception {
         String document = OPEN + """
                 <persistence-unit name="empty"/>
                 <persistence-unit name="jta" transaction-type="JTA"><description>description</description>
@@ -74,12 +80,14 @@ class PersistenceDescriptorParserTest {
         var actual = PersistenceDescriptorParser.parse(urls, snapshots -> fail("Unexpected JAXB fallback"));
         for (String name : expected.keySet()) equivalent(expected.get(name), actual.get(name));
         urls = List.of(xml((OPEN + UNIT + "</persistence>")
-                .replace("xmlns=", "xmlns:p=").replaceAll("<(?![!?])(/?)([a-z])", "<$1p:$2")));
+                .replace("xmlns=", "xmlns:p=")
+                .replaceAll("<(?![!?])(/?)([a-z])", "<$1p:$2")));
         var prefixed = PersistenceDescriptorParser.parse(urls, snapshots -> fail("Unexpected prefix fallback"));
         equivalent(original(urls).get("test"), prefixed.get("test"));
     }
 
-    @Test void packagedJarRootMatchesHibernate() throws Exception {
+    @Test
+    void packagedJarRootMatchesHibernate() throws Exception {
         Path jar = directory.resolve("app.jar");
         try (var output = new JarOutputStream(Files.newOutputStream(jar))) {
             output.putNextEntry(new JarEntry("META-INF/persistence.xml"));
@@ -91,7 +99,8 @@ class PersistenceDescriptorParserTest {
         equivalent(original(urls).get("test"), actual.get("test"));
     }
 
-    @Test void fallbackPreservesPackagedJarRootAndUtf16Encoding() throws Exception {
+    @Test
+    void fallbackPreservesPackagedJarRootAndUtf16Encoding() throws Exception {
         Path jar = directory.resolve("legacy.jar");
         String document = "<?xml version=\"1.0\" encoding=\"UTF-16\"?>" + OPEN
                 + "<persistence-unit name=\"mapped\"><mapping-file>orm.xml</mapping-file></persistence-unit></persistence>";
@@ -105,40 +114,58 @@ class PersistenceDescriptorParserTest {
         equivalent(original(urls).get("mapped"), actual.get("mapped"));
     }
 
-    @Test void unsupportedGrammarsDelegateAsAWhole() throws Exception {
+    @Test
+    void unsupportedGrammarsDelegateAsAWhole() throws Exception {
         var cases = List.of(
-                OPEN + "<persistence-unit name=\"test\"><mapping-file>orm.xml</mapping-file></persistence-unit></persistence>",
-                OPEN + "<persistence-unit name=\"test\"><jar-file>entities.jar</jar-file></persistence-unit></persistence>",
-                OPEN + "<persistence-unit name=\"test\"><jta-data-source>ds</jta-data-source></persistence-unit></persistence>",
+                OPEN
+                        + "<persistence-unit name=\"test\"><mapping-file>orm.xml</mapping-file></persistence-unit></persistence>",
+                OPEN
+                        + "<persistence-unit name=\"test\"><jar-file>entities.jar</jar-file></persistence-unit></persistence>",
+                OPEN
+                        + "<persistence-unit name=\"test\"><jta-data-source>ds</jta-data-source></persistence-unit></persistence>",
                 OPEN + UNIT + UNIT + "</persistence>",
                 (OPEN + UNIT + "</persistence>").replace("version=\"3.2\"", ""),
-                (OPEN + UNIT + "</persistence>").replace("https://jakarta.ee/xml/ns/persistence", "http://xmlns.jcp.org/xml/ns/persistence"),
-                OPEN + "<persistence-unit name=\"test\"><class>A</class><provider>late</provider></persistence-unit></persistence>",
+                (OPEN + UNIT + "</persistence>")
+                        .replace("https://jakarta.ee/xml/ns/persistence", "http://xmlns.jcp.org/xml/ns/persistence"),
+                OPEN
+                        + "<persistence-unit name=\"test\"><class>A</class><provider>late</provider></persistence-unit></persistence>",
                 OPEN + "<persistence-unit name=\"test\" unknown=\"value\"/></persistence>",
-                OPEN + "<persistence-unit name=\"test\"><exclude-unlisted-classes>perhaps</exclude-unlisted-classes></persistence-unit></persistence>",
-                OPEN + "<persistence-unit name=\"test\"><class xmlns=\"urn:other\">A</class></persistence-unit></persistence>"
-        );
+                OPEN
+                        + "<persistence-unit name=\"test\"><exclude-unlisted-classes>perhaps</exclude-unlisted-classes></persistence-unit></persistence>",
+                OPEN
+                        + "<persistence-unit name=\"test\"><class xmlns=\"urn:other\">A</class></persistence-unit></persistence>");
         for (String document : cases) {
             var calls = new AtomicInteger();
             Map<String, PersistenceUnitDescriptor> sentinel = Map.of();
             assertSame(sentinel, PersistenceDescriptorParser.parse(List.of(xml(document)), snapshots -> {
-                calls.incrementAndGet(); return sentinel;
+                calls.incrementAndGet();
+                return sentinel;
             }));
             assertEquals(1, calls.get());
         }
     }
 
-    @Test void fallbackPreservesHibernateMappingFilesAndDiagnostics() throws Exception {
-        List<URL> urls = List.of(xml(OPEN + "<persistence-unit name=\"test\"><mapping-file>orm.xml</mapping-file></persistence-unit></persistence>"));
+    @Test
+    void fallbackPreservesHibernateMappingFilesAndDiagnostics() throws Exception {
+        List<URL> urls = List.of(
+                xml(
+                        OPEN
+                                + "<persistence-unit name=\"test\"><mapping-file>orm.xml</mapping-file></persistence-unit></persistence>"));
         var calls = new AtomicInteger();
-        var result = PersistenceDescriptorParser.parse(urls, snapshots -> { calls.incrementAndGet(); return original(snapshots); });
+        var result = PersistenceDescriptorParser.parse(urls, snapshots -> {
+            calls.incrementAndGet();
+            return original(snapshots);
+        });
         assertEquals(List.of("orm.xml"), result.get("test").getMappingFileNames());
         assertEquals(1, calls.get());
         List<URL> malformed = List.of(xml(OPEN + "<persistence-unit name=\"test\">"));
-        assertThrows(RuntimeException.class, () -> PersistenceDescriptorParser.parse(malformed, PersistenceDescriptorParserTest::original));
+        assertThrows(
+                RuntimeException.class,
+                () -> PersistenceDescriptorParser.parse(malformed, PersistenceDescriptorParserTest::original));
     }
 
-    @Test void explicitHibernateParserOverrideIsHonored() throws Exception {
+    @Test
+    void explicitHibernateParserOverrideIsHonored() throws Exception {
         String setting = "GUICEDEE_PERSISTENCE_XML_PARSER";
         String previous = System.getProperty(setting);
         try {
@@ -146,10 +173,13 @@ class PersistenceDescriptorParserTest {
             var calls = new AtomicInteger();
             List<URL> urls = List.of(xml(OPEN + UNIT + "</persistence>"));
             var result = PersistenceDescriptorParser.parse(urls, snapshots -> {
-                calls.incrementAndGet(); return original(snapshots);
+                calls.incrementAndGet();
+                return original(snapshots);
             });
             assertEquals(1, calls.get());
-            assertEquals(List.of("example.First", "example.Second"), result.get("test").getManagedClassNames());
+            assertEquals(
+                    List.of("example.First", "example.Second"),
+                    result.get("test").getManagedClassNames());
         } finally {
             if (previous == null) System.clearProperty(setting);
             else System.setProperty(setting, previous);

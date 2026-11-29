@@ -15,7 +15,8 @@ public class Verticle4 {
     public Uni<Boolean> onEvent(String payload) {
         Mutiny.SessionFactory sf = IGuiceContext.get(Mutiny.SessionFactory.class);
         return sf.openSession()
-                .chain(s -> s.withTransaction(tx -> s.createNativeQuery("select pg_sleep(1)").getSingleResult())
+                .chain(s -> s.withTransaction(
+                                tx -> s.createNativeQuery("select pg_sleep(1)").getSingleResult())
                         .eventually(s::close))
                 .replaceWith(Boolean.TRUE);
     }

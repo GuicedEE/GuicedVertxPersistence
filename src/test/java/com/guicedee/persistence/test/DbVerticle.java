@@ -3,7 +3,7 @@ package com.guicedee.persistence.test;
 import com.guicedee.persistence.implementations.postgres.PostgresConnectionBaseInfo;
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.vertx.core.AbstractVerticle;
-//import io.vertx.ext.web.handler.BodyHandler;
+// import io.vertx.ext.web.handler.BodyHandler;
 import io.vertx.core.DeploymentOptions;
 import io.vertx.mutiny.core.Vertx;
 import io.vertx.mutiny.core.http.HttpServer;
@@ -21,14 +21,13 @@ import static com.guicedee.persistence.test.PostgresTest.POSTGRES_USER;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class DbVerticle extends AbstractVerticle
-{
+public class DbVerticle extends AbstractVerticle {
     private static final Logger logger = LoggerFactory.getLogger(DbVerticle.class);
-    private Mutiny.SessionFactory emf;  // <1>
+    private Mutiny.SessionFactory emf; // <1>
 
     @Override
     public Uni<Void> asyncStart() {
-// end::preamble[]
+        // end::preamble[]
 
         // tag::hr-start[]
         PostgresConnectionBaseInfo connectionInfo = new PostgresConnectionBaseInfo();
@@ -42,22 +41,24 @@ public class DbVerticle extends AbstractVerticle
 
         var url = connectionInfo.getJdbcUrl();
 
-
         Uni<Void> startHibernate = Uni.createFrom().deferred(() -> {
-            var props = Map.of("javax.persistence.jdbc.url", url,
-                    "javax.persistence.jdbc.user",POSTGRES_USER,
-                    "javax.persistence.jdbc.password",POSTGRES_PASSWORD
-            );  // <1>
+            var props = Map.of(
+                    "javax.persistence.jdbc.url",
+                    url,
+                    "javax.persistence.jdbc.user",
+                    POSTGRES_USER,
+                    "javax.persistence.jdbc.password",
+                    POSTGRES_PASSWORD); // <1>
 
-            emf = Persistence
-                    .createEntityManagerFactory("testPostgresReactive", props)
+            emf = Persistence.createEntityManagerFactory("testPostgresReactive", props)
                     .unwrap(Mutiny.SessionFactory.class);
 
             return Uni.createFrom().voidItem();
         });
 
-        startHibernate = vertx.executeBlocking(startHibernate)  // <2>
-                .onItem().invoke(() -> logger.info("✅ Hibernate Reactive is ready"));
+        startHibernate = vertx.executeBlocking(startHibernate) // <2>
+                .onItem()
+                .invoke(() -> logger.info("✅ Hibernate Reactive is ready"));
         // end::hr-start[]
 
         // tag::routing[]
@@ -66,7 +67,7 @@ public class DbVerticle extends AbstractVerticle
         BodyHandler bodyHandler = BodyHandler.create();
         router.post().handler(bodyHandler::handle);
 
-      /*  router.get("/products").respond(this::listProducts);
+        /*  router.get("/products").respond(this::listProducts);
         router.get("/products/:id").respond(this::getProduct);
         router.post("/products").respond(this::createProduct);*/
         // end::routing[]
@@ -75,9 +76,10 @@ public class DbVerticle extends AbstractVerticle
         Uni<HttpServer> startHttpServer = vertx.createHttpServer()
                 .requestHandler(router)
                 .listen(8080)
-                .onItem().invoke(() -> logger.info("✅ HTTP server listening on port 8080"));
+                .onItem()
+                .invoke(() -> logger.info("✅ HTTP server listening on port 8080"));
 
-        return Uni.combine().all().unis(startHibernate, startHttpServer).discardItems();  // <1>
+        return Uni.combine().all().unis(startHibernate, startHttpServer).discardItems(); // <1>
         // end::async-start[]
     }
 
@@ -94,14 +96,16 @@ public class DbVerticle extends AbstractVerticle
 
         DeploymentOptions options = new DeploymentOptions(); // <1>
         long tcTime = System.currentTimeMillis();
-        vertx.deployVerticle(DbVerticle::new, options).subscribe().with(  // <2>
-                ok -> {
-                    long vertxTime = System.currentTimeMillis();
-                    logger.info("✅ Deployment success");
-                    logger.info("💡 PostgreSQL container started in {}ms", (tcTime - startTime));
-                    logger.info("💡 Vert.x app started in {}ms", (vertxTime - tcTime));
-                },
-                err -> logger.error("🔥 Deployment failure", err));
+        vertx.deployVerticle(DbVerticle::new, options)
+                .subscribe()
+                .with( // <2>
+                        ok -> {
+                            long vertxTime = System.currentTimeMillis();
+                            logger.info("✅ Deployment success");
+                            logger.info("💡 PostgreSQL container started in {}ms", (tcTime - startTime));
+                            logger.info("💡 Vert.x app started in {}ms", (vertxTime - tcTime));
+                        },
+                        err -> logger.error("🔥 Deployment failure", err));
         // end::vertx-start[]
     }
 }

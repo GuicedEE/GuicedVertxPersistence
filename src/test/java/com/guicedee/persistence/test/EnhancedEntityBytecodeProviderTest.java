@@ -22,21 +22,29 @@ import static org.mockito.Mockito.*;
 class EnhancedEntityBytecodeProviderTest {
     abstract static class Enhanced implements PersistentAttributeInterceptable {}
 
-    @Test void enhancedEntitiesUseStandardAccessWithoutInitializingOrResettingByteBuddy() {
+    @Test
+    void enhancedEntitiesUseStandardAccessWithoutInitializingOrResettingByteBuddy() {
         var count = new AtomicInteger();
-        var provider = new EnhancedEntityBytecodeProvider(() -> { count.incrementAndGet(); return mock(BytecodeProvider.class); });
+        var provider = new EnhancedEntityBytecodeProvider(() -> {
+            count.incrementAndGet();
+            return mock(BytecodeProvider.class);
+        });
         assertNull(provider.getReflectionOptimizer(Enhanced.class, Map.of()));
         assertNull(provider.getReflectionOptimizer(Enhanced.class, new String[0], new String[0], new Class[0]));
         provider.resetCaches();
         assertEquals(0, count.get());
     }
 
-    @Test void ordinaryClassesProxiesAndEnhancementKeepTheOriginalProvider() {
+    @Test
+    void ordinaryClassesProxiesAndEnhancementKeepTheOriginalProvider() {
         var upstream = mock(BytecodeProvider.class);
         var optimizer = mock(ReflectionOptimizer.class);
         when(upstream.getReflectionOptimizer(String.class, Map.of())).thenReturn(optimizer);
         var count = new AtomicInteger();
-        var provider = new EnhancedEntityBytecodeProvider(() -> { count.incrementAndGet(); return upstream; });
+        var provider = new EnhancedEntityBytecodeProvider(() -> {
+            count.incrementAndGet();
+            return upstream;
+        });
         assertSame(optimizer, provider.getReflectionOptimizer(String.class, Map.of()));
         provider.getProxyFactoryFactory();
         var context = mock(EnhancementContext.class);
@@ -51,39 +59,55 @@ class EnhancedEntityBytecodeProviderTest {
     private StandardServiceInitiator<BytecodeProvider> initiator() {
         var builder = mock(StandardServiceRegistryBuilder.class);
         var selected = new AtomicReference<StandardServiceInitiator<BytecodeProvider>>();
-        doAnswer(call -> { selected.set(call.getArgument(0)); return builder; })
-                .when(builder).addInitiator(any());
+        doAnswer(call -> {
+                    selected.set(call.getArgument(0));
+                    return builder;
+                })
+                .when(builder)
+                .addInitiator(any());
         new VertxServiceContributor().contribute(builder);
         return selected.get();
     }
 
-    @Test void explicitProviderIsUsedWithoutDiscovery() {
+    @Test
+    void explicitProviderIsUsedWithoutDiscovery() {
         var custom = mock(BytecodeProvider.class);
         var registry = mock(ServiceRegistryImplementor.class);
-        assertSame(custom, initiator().initiateService(Map.of(BytecodeSettings.BYTECODE_PROVIDER_INSTANCE, custom), registry));
+        assertSame(
+                custom,
+                initiator().initiateService(Map.of(BytecodeSettings.BYTECODE_PROVIDER_INSTANCE, custom), registry));
         verifyNoInteractions(registry);
-        assertThrows(IllegalArgumentException.class, () -> initiator().initiateService(
-                Map.of(BytecodeSettings.BYTECODE_PROVIDER_INSTANCE, "invalid"), registry));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> initiator()
+                        .initiateService(Map.of(BytecodeSettings.BYTECODE_PROVIDER_INSTANCE, "invalid"), registry));
     }
 
-    @Test void standardLoaderDefersTheDefaultProviderWithoutConsultingTheRegistry() {
+    @Test
+    void standardLoaderDefersTheDefaultProviderWithoutConsultingTheRegistry() {
         var registry = mock(ServiceRegistryImplementor.class);
-        assertInstanceOf(EnhancedEntityBytecodeProvider.class,
+        assertInstanceOf(
+                EnhancedEntityBytecodeProvider.class,
                 initiator().initiateService(Map.of("guicedee.persistence.standard_loader", true), registry));
         verifyNoInteractions(registry);
     }
 
-    @Test void optOutUsesHibernatesNormalProviderDiscovery() {
+    @Test
+    void optOutUsesHibernatesNormalProviderDiscovery() {
         var custom = mock(BytecodeProvider.class);
         var registry = mock(ServiceRegistryImplementor.class);
         var loader = mock(ClassLoaderService.class);
         when(registry.requireService(ClassLoaderService.class)).thenReturn(loader);
         when(loader.loadJavaServices(BytecodeProvider.class)).thenReturn(java.util.List.of(custom));
-        assertSame(custom, initiator().initiateService(Map.of("guicedee.persistence.optimize_enhanced_entities", "false"), registry));
+        assertSame(
+                custom,
+                initiator()
+                        .initiateService(Map.of("guicedee.persistence.optimize_enhanced_entities", "false"), registry));
         verify(loader).loadJavaServices(BytecodeProvider.class);
     }
 
-    @Test void unknownLoaderArrangementPreservesTheDiscoveredProvider() {
+    @Test
+    void unknownLoaderArrangementPreservesTheDiscoveredProvider() {
         var custom = mock(BytecodeProvider.class);
         var registry = mock(ServiceRegistryImplementor.class);
         var loader = mock(ClassLoaderService.class);

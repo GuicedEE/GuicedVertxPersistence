@@ -27,17 +27,15 @@ import java.lang.reflect.Method;
  *
  * @author dhanji@gmail.com (Dhanji R. Prasanna)
  */
-public abstract class PersistModule extends AbstractModule
-{
+public abstract class PersistModule extends AbstractModule {
     /**
      * Installs persistence bindings and validates required services.
      */
     @Override
-    protected final void configure()
-    {
+    protected final void configure() {
         super.configure();
         configurePersistence();
-       requireBinding(PersistService.class);
+        requireBinding(PersistService.class);
     }
 
     /**
@@ -45,13 +43,10 @@ public abstract class PersistModule extends AbstractModule
      */
     protected abstract void configurePersistence();
 
-    private static final Matcher<Method> NOT_OBJECT_METHOD =
-            new AbstractMatcher<Method>()
-            {
-                @Override
-                public boolean matches(Method m)
-                {
-                    return !Object.class.equals(m.getDeclaringClass());
-                }
-            };
+    private static final Matcher<Method> NOT_OBJECT_METHOD = new AbstractMatcher<Method>() {
+        @Override
+        public boolean matches(Method m) {
+            return !Object.class.equals(m.getDeclaringClass());
+        }
+    };
 }

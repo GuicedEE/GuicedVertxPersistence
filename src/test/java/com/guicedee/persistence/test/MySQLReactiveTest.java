@@ -65,8 +65,7 @@ public class MySQLReactiveTest {
         System.setProperty("mysql.user", MYSQL_USER);
         System.setProperty("mysql.password", MYSQL_PASSWORD);
 
-        log.info("MySQL container started at {}:{}", mysqlContainer.getHost(),
-                mysqlContainer.getMappedPort(3306));
+        log.info("MySQL container started at {}:{}", mysqlContainer.getHost(), mysqlContainer.getMappedPort(3306));
     }
 
     @Test
@@ -77,15 +76,15 @@ public class MySQLReactiveTest {
         try {
             // Get the PersistService from Guice
             log.info("Attempting to get PersistService from Guice");
-            JtaPersistService ps = (JtaPersistService) IGuiceContext.get(
-                    Key.get(PersistService.class, Names.named("testMySQLReactive")));
+            JtaPersistService ps = (JtaPersistService)
+                    IGuiceContext.get(Key.get(PersistService.class, Names.named("testMySQLReactive")));
             assertNotNull(ps, "PersistService should not be null");
             ps.start();
 
             // Get the SessionFactory from Guice
             log.info("Attempting to get SessionFactory from Guice");
-            Mutiny.SessionFactory sessionFactory = IGuiceContext.get(
-                    Key.get(Mutiny.SessionFactory.class, Names.named("testMySQLReactive")));
+            Mutiny.SessionFactory sessionFactory =
+                    IGuiceContext.get(Key.get(Mutiny.SessionFactory.class, Names.named("testMySQLReactive")));
             assertNotNull(sessionFactory, "SessionFactory should not be null");
             log.info("✅ Successfully got SessionFactory from Guice");
 

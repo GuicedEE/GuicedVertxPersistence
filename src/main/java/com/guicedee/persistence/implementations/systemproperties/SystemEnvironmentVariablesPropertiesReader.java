@@ -5,7 +5,6 @@ import com.guicedee.persistence.IPropertiesEntityManagerReader;
 import lombok.extern.java.Log;
 import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
@@ -23,8 +22,7 @@ import static com.guicedee.client.Environment.getSystemPropertyOrEnvironment;
  */
 @Log
 public class SystemEnvironmentVariablesPropertiesReader
-        implements IPropertiesEntityManagerReader<SystemEnvironmentVariablesPropertiesReader>
-{
+        implements IPropertiesEntityManagerReader<SystemEnvironmentVariablesPropertiesReader> {
     // Pattern for property:defaultValue format
     private static final String DIRECT_PATTERN = "([a-zA-Z0-9_\\-\\.]+)\\:(.+)";
     private static final Pattern directPattern = Pattern.compile(DIRECT_PATTERN);
@@ -37,18 +35,16 @@ public class SystemEnvironmentVariablesPropertiesReader
      * @return an empty map (properties are updated in-place)
      */
     @Override
-    public Map<String, String> processProperties(PersistenceUnitDescriptor persistenceUnit, Properties incomingProperties)
-    {
-        for (String prop : incomingProperties.stringPropertyNames())
-        {
+    public Map<String, String> processProperties(
+            PersistenceUnitDescriptor persistenceUnit, Properties incomingProperties) {
+        for (String prop : incomingProperties.stringPropertyNames()) {
             String value = incomingProperties.getProperty(prop);
             if (value == null) {
                 continue;
             }
 
             // Process traditional ${property:defaultValue} format
-            if (value.contains("${"))
-            {
+            if (value.contains("${")) {
                 // Environment.resolvePlaceholders handles ${VAR:-default} and ${VAR}
                 // It also handles recursion and multiple placeholders
                 String processedValue = com.guicedee.client.Environment.resolvePlaceholders(value);
@@ -65,8 +61,7 @@ public class SystemEnvironmentVariablesPropertiesReader
 
             // Process direct property:defaultValue format
             Matcher directMatcher = directPattern.matcher(value);
-            if (directMatcher.matches())
-            {
+            if (directMatcher.matches()) {
                 processDirectFormat(incomingProperties, prop, directMatcher);
                 continue;
             }
@@ -76,7 +71,6 @@ public class SystemEnvironmentVariablesPropertiesReader
         }
         return new HashMap<>();
     }
-
 
     /**
      * Process the direct property:defaultValue format
@@ -106,7 +100,6 @@ public class SystemEnvironmentVariablesPropertiesReader
         }
     }
 
-
     /**
      * Applies to all persistence units.
      *
@@ -114,8 +107,7 @@ public class SystemEnvironmentVariablesPropertiesReader
      * @return true for all units
      */
     @Override
-    public boolean applicable(PersistenceUnitDescriptor persistenceUnit)
-    {
+    public boolean applicable(PersistenceUnitDescriptor persistenceUnit) {
         return true;
     }
 
@@ -125,8 +117,7 @@ public class SystemEnvironmentVariablesPropertiesReader
      * @return the sort order for this reader
      */
     @Override
-    public Integer sortOrder()
-    {
-        return Integer.MIN_VALUE  + 100;
+    public Integer sortOrder() {
+        return Integer.MIN_VALUE + 100;
     }
 }

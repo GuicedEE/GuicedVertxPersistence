@@ -34,8 +34,8 @@ import static org.junit.jupiter.api.Assertions.*;
 public class MongoDBTest {
 
     @Container
-    private static final MongoDBContainer mongoContainer = new MongoDBContainer("mongo:7.0")
-            .withStartupTimeout(Duration.ofMinutes(2));
+    private static final MongoDBContainer mongoContainer =
+            new MongoDBContainer("mongo:7.0").withStartupTimeout(Duration.ofMinutes(2));
 
     @BeforeAll
     public static void setup() {
@@ -82,9 +82,7 @@ public class MongoDBTest {
         final String[] savedId = {null};
 
         // Save a document
-        JsonObject document = new JsonObject()
-                .put("title", "The Hobbit")
-                .put("author", "J. R. R. Tolkien");
+        JsonObject document = new JsonObject().put("title", "The Hobbit").put("author", "J. R. R. Tolkien");
 
         client.save("books", document).onComplete(res -> {
             if (res.succeeded()) {
@@ -92,18 +90,19 @@ public class MongoDBTest {
                 log.info("✅ Saved document with id: {}", savedId[0]);
 
                 // Now find it
-                client.find("books", new JsonObject().put("title", "The Hobbit")).onComplete(findRes -> {
-                    if (findRes.succeeded()) {
-                        assertFalse(findRes.result().isEmpty(), "Should find at least one book");
-                        JsonObject found = findRes.result().get(0);
-                        assertEquals("The Hobbit", found.getString("title"));
-                        assertEquals("J. R. R. Tolkien", found.getString("author"));
-                        log.info("✅ Found document: {}", found.encodePrettily());
-                    } else {
-                        fail("Find failed: " + findRes.cause().getMessage());
-                    }
-                    latch.countDown();
-                });
+                client.find("books", new JsonObject().put("title", "The Hobbit"))
+                        .onComplete(findRes -> {
+                            if (findRes.succeeded()) {
+                                assertFalse(findRes.result().isEmpty(), "Should find at least one book");
+                                JsonObject found = findRes.result().get(0);
+                                assertEquals("The Hobbit", found.getString("title"));
+                                assertEquals("J. R. R. Tolkien", found.getString("author"));
+                                log.info("✅ Found document: {}", found.encodePrettily());
+                            } else {
+                                fail("Find failed: " + findRes.cause().getMessage());
+                            }
+                            latch.countDown();
+                        });
             } else {
                 fail("Save failed: " + res.cause().getMessage());
                 latch.countDown();
@@ -129,8 +128,7 @@ public class MongoDBTest {
                 client.getCollections().onComplete(res -> {
                     if (res.succeeded()) {
                         log.info("✅ Collections: {}", res.result());
-                        assertTrue(res.result().contains("testCollection"),
-                                "Should contain 'testCollection'");
+                        assertTrue(res.result().contains("testCollection"), "Should contain 'testCollection'");
                     } else {
                         fail("getCollections failed: " + res.cause().getMessage());
                     }
@@ -145,4 +143,3 @@ public class MongoDBTest {
         assertTrue(latch.await(30, TimeUnit.SECONDS), "Operation should complete within 30 seconds");
     }
 }
-

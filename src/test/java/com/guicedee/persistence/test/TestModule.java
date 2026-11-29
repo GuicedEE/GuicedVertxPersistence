@@ -8,8 +8,7 @@ import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 
 import java.util.Properties;
 
-public class TestModule extends DatabaseModule<TestModule>
-{
+public class TestModule extends DatabaseModule<TestModule> {
 
     @Override
     protected String getPersistenceUnitName() {

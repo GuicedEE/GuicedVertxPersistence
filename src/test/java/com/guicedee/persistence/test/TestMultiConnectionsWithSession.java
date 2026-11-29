@@ -44,7 +44,8 @@ public class TestMultiConnectionsWithSession {
         com.guicedee.persistence.implementations.VertxPersistenceModule.reset();
 
         System.setProperty("java.util.logging.manager", "org.apache.logging.log4j.jul.LogManager");
-        System.setProperty("vertx.logger-delegate-factory-class-name", "io.vertx.core.logging.Log4j2LogDelegateFactory");
+        System.setProperty(
+                "vertx.logger-delegate-factory-class-name", "io.vertx.core.logging.Log4j2LogDelegateFactory");
         System.setProperty("log4j.level", "INFO");
         LogUtils.addHighlightedConsoleLogger(Level.DEBUG);
         IGuiceContext.registerModule("guiced.persistence.test");
@@ -76,21 +77,29 @@ public class TestMultiConnectionsWithSession {
         Instant start = Instant.now();
 
         // Build four Unis using sessionFactory.withSession + withTransaction
-        Uni<Boolean> u1 = instance.sessionFactory.withSession(s ->
-                s.withTransaction(tx -> s.createNativeQuery("select pg_sleep(1)").getSingleResult())
-        ).replaceWith(Boolean.TRUE).invoke(v -> latch.countDown());
+        Uni<Boolean> u1 = instance.sessionFactory
+                .withSession(s -> s.withTransaction(
+                        tx -> s.createNativeQuery("select pg_sleep(1)").getSingleResult()))
+                .replaceWith(Boolean.TRUE)
+                .invoke(v -> latch.countDown());
 
-        Uni<Boolean> u2 = instance.sessionFactory.withSession(s ->
-                s.withTransaction(tx -> s.createNativeQuery("select pg_sleep(1)").getSingleResult())
-        ).replaceWith(Boolean.TRUE).invoke(v -> latch.countDown());
+        Uni<Boolean> u2 = instance.sessionFactory
+                .withSession(s -> s.withTransaction(
+                        tx -> s.createNativeQuery("select pg_sleep(1)").getSingleResult()))
+                .replaceWith(Boolean.TRUE)
+                .invoke(v -> latch.countDown());
 
-        Uni<Boolean> u3 = instance.sessionFactory.withSession(s ->
-                s.withTransaction(tx -> s.createNativeQuery("select pg_sleep(1)").getSingleResult())
-        ).replaceWith(Boolean.TRUE).invoke(v -> latch.countDown());
+        Uni<Boolean> u3 = instance.sessionFactory
+                .withSession(s -> s.withTransaction(
+                        tx -> s.createNativeQuery("select pg_sleep(1)").getSingleResult()))
+                .replaceWith(Boolean.TRUE)
+                .invoke(v -> latch.countDown());
 
-        Uni<Boolean> u4 = instance.sessionFactory.withSession(s ->
-                s.withTransaction(tx -> s.createNativeQuery("select pg_sleep(1)").getSingleResult())
-        ).replaceWith(Boolean.TRUE).invoke(v -> latch.countDown());
+        Uni<Boolean> u4 = instance.sessionFactory
+                .withSession(s -> s.withTransaction(
+                        tx -> s.createNativeQuery("select pg_sleep(1)").getSingleResult()))
+                .replaceWith(Boolean.TRUE)
+                .invoke(v -> latch.countDown());
 
         // Subscribe (non-blocking) so all four start
         u1.subscribe().with(v -> {}, err -> latch.countDown());
@@ -100,7 +109,10 @@ public class TestMultiConnectionsWithSession {
 
         // Mid-run snapshots
         snapshotPgActivity("mid-run #1");
-        try { Thread.sleep(300); } catch (InterruptedException ignored) {}
+        try {
+            Thread.sleep(300);
+        } catch (InterruptedException ignored) {
+        }
         snapshotPgActivity("mid-run #2");
 
         // Await completion
@@ -123,8 +135,10 @@ public class TestMultiConnectionsWithSession {
             ci.setReactive(true);
 
             io.vertx.sqlclient.SqlClient client = ci.toPooledDatasource();
-            java.util.concurrent.CompletableFuture<Map<String, Long>> cf = new java.util.concurrent.CompletableFuture<>();
-            String sql = "select coalesce(state,'<null>') as state, count(*) as cnt from pg_stat_activity where usename = current_user group by state";
+            java.util.concurrent.CompletableFuture<Map<String, Long>> cf =
+                    new java.util.concurrent.CompletableFuture<>();
+            String sql =
+                    "select coalesce(state,'<null>') as state, count(*) as cnt from pg_stat_activity where usename = current_user group by state";
             client.query(sql).execute().onComplete(ar -> {
                 try {
                     if (ar.succeeded()) {
@@ -141,7 +155,10 @@ public class TestMultiConnectionsWithSession {
                         cf.completeExceptionally(ar.cause());
                     }
                 } finally {
-                    try { client.close(); } catch (Throwable ignored) {}
+                    try {
+                        client.close();
+                    } catch (Throwable ignored) {
+                    }
                 }
             });
 
@@ -150,9 +167,9 @@ public class TestMultiConnectionsWithSession {
             long idle = counts.getOrDefault("idle", 0L);
             long other = counts.entrySet().stream()
                     .filter(e -> !e.getKey().equals("active") && !e.getKey().equals("idle"))
-                    .mapToLong(Map.Entry::getValue).sum();
-            log.info("[PG-ACTIVITY] {} -> active={} idle={} other={} detail={}",
-                    label, active, idle, other, counts);
+                    .mapToLong(Map.Entry::getValue)
+                    .sum();
+            log.info("[PG-ACTIVITY] {} -> active={} idle={} other={} detail={}", label, active, idle, other, counts);
         } catch (Throwable t) {
             log.warn("[PG-ACTIVITY] {} -> failed to query pg_stat_activity: {}", label, t.toString());
         }

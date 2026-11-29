@@ -36,8 +36,7 @@ import lombok.extern.log4j.Log4j2;
  * }</pre>
  */
 @Log4j2
-public abstract class CassandraModule<J extends CassandraModule<J>>
-        extends AbstractModule
+public abstract class CassandraModule<J extends CassandraModule<J>> extends AbstractModule
         implements IGuiceModule<J>, IGuicePreDestroy<J> {
 
     private CassandraClient cassandraClient;
@@ -53,7 +52,9 @@ public abstract class CassandraModule<J extends CassandraModule<J>>
     protected void configure() {
         CassandraConnectionInfo info = getCassandraConnectionInfo();
         if (info == null) {
-            log.error("❌ CassandraConnectionInfo returned null from {}", getClass().getName());
+            log.error(
+                    "❌ CassandraConnectionInfo returned null from {}",
+                    getClass().getName());
             return;
         }
 
@@ -94,7 +95,8 @@ public abstract class CassandraModule<J extends CassandraModule<J>>
                 bind(CassandraClient.class).toInstance(cassandraClient);
             }
 
-            log.info("✅ CassandraClient bound as @Named(\"{}\"){}",
+            log.info(
+                    "✅ CassandraClient bound as @Named(\"{}\"){}",
                     info.getName(),
                     info.isDefaultConnection() ? " [default]" : "");
 
@@ -108,7 +110,9 @@ public abstract class CassandraModule<J extends CassandraModule<J>>
         if (cassandraClient != null) {
             try {
                 cassandraClient.close();
-                log.info("🛑 CassandraClient '{}' closed", getCassandraConnectionInfo().getName());
+                log.info(
+                        "🛑 CassandraClient '{}' closed",
+                        getCassandraConnectionInfo().getName());
             } catch (Throwable t) {
                 log.debug("⚠️ CassandraClient close failed: {}", t.getMessage());
             }
@@ -120,4 +124,3 @@ public abstract class CassandraModule<J extends CassandraModule<J>>
         return 50;
     }
 }
-

@@ -12,8 +12,11 @@ import static org.mockito.Mockito.*;
 
 class PersistencePropertiesTest {
     static class Connection extends PostgresConnectionBaseInfo {
-        PgConnectOptions options() { return createConnectOptions(); }
+        PgConnectOptions options() {
+            return createConnectOptions();
+        }
     }
+
     private Connection populate(Properties properties) {
         new SystemEnvironmentVariablesPropertiesReader().processProperties(null, properties);
         var unit = mock(PersistenceUnitDescriptor.class);
@@ -22,23 +25,32 @@ class PersistencePropertiesTest {
         connection.populateFromProperties(unit, properties); // Real SPI discovery, including JPMS.
         return connection;
     }
-    @Test void environmentResolvedJakartaSettingsReachBothHibernateAndPostgres() {
+
+    @Test
+    void environmentResolvedJakartaSettingsReachBothHibernateAndPostgres() {
         var properties = new Properties();
-        properties.setProperty("jakarta.persistence.jdbc.url", "jdbc:postgresql://${fixture.pg.host:db.example.test}:${fixture.pg.port:5544}/${fixture.pg.database:fixture}?sslmode=verify-full");
+        properties.setProperty(
+                "jakarta.persistence.jdbc.url",
+                "jdbc:postgresql://${fixture.pg.host:db.example.test}:${fixture.pg.port:5544}/${fixture.pg.database:fixture}?sslmode=verify-full");
         properties.setProperty("jakarta.persistence.jdbc.user", "${fixture.pg.user:app}");
         properties.setProperty("jakarta.persistence.jdbc.password", "${fixture.pg.password:secret}");
         var connection = populate(properties);
         assertEquals("jdbc:postgresql://db.example.test:5544/fixture?sslmode=verify-full", connection.getJdbcUrl());
-        assertEquals("app", connection.getUsername());assertEquals("secret", connection.getPassword());
+        assertEquals("app", connection.getUsername());
+        assertEquals("secret", connection.getPassword());
         assertEquals("fixture", connection.getPersistenceUnitName());
         var options = connection.options();
-        assertEquals("db.example.test", options.getHost());assertEquals(5544, options.getPort());
-        assertEquals("fixture", options.getDatabase());assertEquals(SslMode.VERIFY_FULL, options.getSslMode());
+        assertEquals("db.example.test", options.getHost());
+        assertEquals(5544, options.getPort());
+        assertEquals("fixture", options.getDatabase());
+        assertEquals(SslMode.VERIFY_FULL, options.getSslMode());
         // Reprocessing a resolved URL must not consume its jdbc: prefix as a default expression.
         new SystemEnvironmentVariablesPropertiesReader().processProperties(null, properties);
         assertEquals(connection.getJdbcUrl(), properties.getProperty("jakarta.persistence.jdbc.url"));
     }
-    @Test void literalHibernateSettingsAndApplicationOverridesRemainSupported() {
+
+    @Test
+    void literalHibernateSettingsAndApplicationOverridesRemainSupported() {
         var properties = new Properties();
         properties.setProperty("hibernate.connection.url", "jdbc:postgresql://db.example.test:5545/fixture");
         properties.setProperty("hibernate.connection.username", "legacy");
@@ -47,7 +59,8 @@ class PersistencePropertiesTest {
         assertEquals("jdbc:postgresql://db.example.test:5545/fixture", connection.getJdbcUrl());
         assertEquals("legacy", connection.getUsername());
         connection.setUrl("jdbc:postgresql://override:5546/other");
-        connection.setUsername("override");connection.setPassword("override-secret");
+        connection.setUsername("override");
+        connection.setPassword("override-secret");
         var unit = mock(PersistenceUnitDescriptor.class);
         connection.populateFromProperties(unit, properties);
         assertEquals("jdbc:postgresql://override:5546/other", connection.getJdbcUrl());

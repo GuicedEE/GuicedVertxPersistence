@@ -10,15 +10,21 @@ import com.guicedee.persistence.test.TestModuleOracleReactive;
 import com.guicedee.persistence.test.TestModuleMSSQLReactive;
 
 open module guiced.persistence.test {
-
     requires com.google.guice;
     requires transitive org.testcontainers;
     requires transitive com.guicedee.persistence;
     requires transitive com.sun.jna;
 
-    provides IGuiceModule with TestModulePostgresReactive, TestMongoModule, TestCassandraModule, TestModuleMySQLReactive, TestModuleDB2Reactive, TestModuleOracleReactive, TestModuleMSSQLReactive;
+    provides IGuiceModule with
+            TestModulePostgresReactive,
+            TestMongoModule,
+            TestCassandraModule,
+            TestModuleMySQLReactive,
+            TestModuleDB2Reactive,
+            TestModuleOracleReactive,
+            TestModuleMSSQLReactive;
 
-    //reactive
+    // reactive
     requires io.vertx.sql.client;
     requires io.vertx.sql.client.pg;
     requires io.vertx.sql.client.mysql;
@@ -31,16 +37,13 @@ open module guiced.persistence.test {
     requires io.vertx.mutiny;
     requires io.vertx.mongo.client;
     requires io.vertx.cassandra.client;
-    //requires org.postgresql.jdbc;
-
+    // requires org.postgresql.jdbc;
 
     requires jakarta.persistence;
     requires jdk.httpserver;
-
     requires org.junit.jupiter.api;
     requires org.mockito;
     requires org.slf4j;
-
     requires junit;
     requires static lombok;
     requires java.driver.core;

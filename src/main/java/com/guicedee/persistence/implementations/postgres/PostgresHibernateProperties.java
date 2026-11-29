@@ -3,7 +3,6 @@ package com.guicedee.persistence.implementations.postgres;
 import com.guicedee.persistence.IPropertiesEntityManagerReader;
 import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
@@ -24,7 +23,8 @@ public class PostgresHibernateProperties implements IPropertiesEntityManagerRead
      * @return A map of additional properties to add
      */
     @Override
-    public Map<String, String> processProperties(PersistenceUnitDescriptor persistenceUnit, Properties incomingProperties) {
+    public Map<String, String> processProperties(
+            PersistenceUnitDescriptor persistenceUnit, Properties incomingProperties) {
         Map<String, String> props = new HashMap<>();
 
         // Set PostgreSQL dialect if not already set
@@ -34,35 +34,35 @@ public class PostgresHibernateProperties implements IPropertiesEntityManagerRead
 
         // Set other PostgreSQL-specific properties
         // These are common settings that work well with PostgreSQL
-        
+
         // Use JDBC batch updates for better performance
         if (!incomingProperties.containsKey("hibernate.jdbc.batch_size")) {
             incomingProperties.put("hibernate.jdbc.batch_size", "50");
         }
-        
+
         // Order inserts by primary key for better performance
         if (!incomingProperties.containsKey("hibernate.order_inserts")) {
             incomingProperties.put("hibernate.order_inserts", "true");
         }
-        
+
         // Order updates by primary key for better performance
         if (!incomingProperties.containsKey("hibernate.order_updates")) {
             incomingProperties.put("hibernate.order_updates", "true");
         }
-        
+
         // Use PostgreSQL-specific batch updates
         if (!incomingProperties.containsKey("hibernate.jdbc.batch_versioned_data")) {
             incomingProperties.put("hibernate.jdbc.batch_versioned_data", "true");
         }
-        
+
         // Use PostgreSQL's RETURNING syntax for generated keys
         if (!incomingProperties.containsKey("hibernate.jdbc.use_get_generated_keys")) {
             incomingProperties.put("hibernate.jdbc.use_get_generated_keys", "true");
         }
-        
+
         // Set the schema generation tool for PostgreSQL
-        if (!incomingProperties.containsKey("hibernate.hbm2ddl.auto") && 
-            !incomingProperties.containsKey("jakarta.persistence.schema-generation.database.action")) {
+        if (!incomingProperties.containsKey("hibernate.hbm2ddl.auto")
+                && !incomingProperties.containsKey("jakarta.persistence.schema-generation.database.action")) {
             incomingProperties.put("hibernate.hbm2ddl.auto", "none");
         }
 
@@ -81,30 +81,30 @@ public class PostgresHibernateProperties implements IPropertiesEntityManagerRead
     public boolean applicable(PersistenceUnitDescriptor persistenceUnit) {
         // Check if the persistence unit is using PostgreSQL
         Properties props = persistenceUnit.getProperties();
-        
+
         // Check the driver class
         String driverClass = props.getProperty("hibernate.connection.driver_class");
         if (driverClass != null && driverClass.contains("postgresql")) {
             return true;
         }
-        
+
         // Check the connection URL
         String url = props.getProperty("hibernate.connection.url");
         if (url != null && url.contains("postgresql")) {
             return true;
         }
-        
+
         // Check the dialect
         String dialect = props.getProperty("hibernate.dialect");
         if (dialect != null && dialect.contains("PostgreSQL")) {
             return true;
         }
-        
+
         // Check if we're using a PostgreSQL connection
         String persistenceUnitName = persistenceUnit.getName();
-        return persistenceUnitName != null && 
-               (persistenceUnitName.toLowerCase().contains("postgres") || 
-                persistenceUnitName.toLowerCase().contains("postgresql"));
+        return persistenceUnitName != null
+                && (persistenceUnitName.toLowerCase().contains("postgres")
+                        || persistenceUnitName.toLowerCase().contains("postgresql"));
     }
 
     /**

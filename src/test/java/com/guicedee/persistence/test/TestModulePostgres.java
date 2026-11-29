@@ -14,8 +14,7 @@ import static com.guicedee.persistence.test.PostgresTest.*;
  * A test module that uses PostgreSQL testcontainer.
  * This module is used to test the PostgreSQL integration with Vertx.
  */
-public class TestModulePostgres extends DatabaseModule<TestModulePostgres>
-{
+public class TestModulePostgres extends DatabaseModule<TestModulePostgres> {
     static {
         // Set system properties for the persistence.xml
         System.setProperty("postgres.host", POSTGRES_HOST);

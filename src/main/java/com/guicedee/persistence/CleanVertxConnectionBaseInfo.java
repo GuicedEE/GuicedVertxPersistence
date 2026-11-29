@@ -127,7 +127,8 @@ public class CleanVertxConnectionBaseInfo extends CleanConnectionBaseInfo {
             // Set transaction isolation level if specified
             if (getTransactionIsolation() != null) {
                 try {
-                    Method setTransactionIsolationMethod = sqlConnectOptionsClass.getMethod("setTransactionIsolation", String.class);
+                    Method setTransactionIsolationMethod =
+                            sqlConnectOptionsClass.getMethod("setTransactionIsolation", String.class);
                     setTransactionIsolationMethod.invoke(connectOptions, getTransactionIsolation());
                 } catch (NoSuchMethodException e) {
                     // Transaction isolation might be set differently in Vertx5, ignore if method not found
@@ -155,7 +156,8 @@ public class CleanVertxConnectionBaseInfo extends CleanConnectionBaseInfo {
                 } catch (NoSuchMethodException e) {
                     // Property might not have a direct setter, try to use a generic property setter if available
                     try {
-                        Method setPropertyMethod = sqlConnectOptionsClass.getMethod("setProperty", String.class, String.class);
+                        Method setPropertyMethod =
+                                sqlConnectOptionsClass.getMethod("setProperty", String.class, String.class);
                         setPropertyMethod.invoke(connectOptions, key, value);
                     } catch (NoSuchMethodException ex) {
                         // Ignore if no generic property setter is available
@@ -231,7 +233,8 @@ public class CleanVertxConnectionBaseInfo extends CleanConnectionBaseInfo {
             // Set connection test query if specified
             if (getTestQuery() != null && !getTestQuery().isEmpty()) {
                 try {
-                    Method setConnectionTestQueryMethod = poolOptionsClass.getMethod("setConnectionTestQuery", String.class);
+                    Method setConnectionTestQueryMethod =
+                            poolOptionsClass.getMethod("setConnectionTestQuery", String.class);
                     setConnectionTestQueryMethod.invoke(poolOptions, getTestQuery());
                 } catch (NoSuchMethodException e) {
                     // Connection test query might not be supported in all versions, ignore if method not found
@@ -256,5 +259,4 @@ public class CleanVertxConnectionBaseInfo extends CleanConnectionBaseInfo {
             return null;
         }
     }
-
 }

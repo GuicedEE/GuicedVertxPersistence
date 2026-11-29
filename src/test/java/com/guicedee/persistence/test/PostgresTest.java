@@ -75,10 +75,12 @@ public class PostgresTest {
             Object delegate = em.unwrap(Object.class);
 
             // Get the session factory from the delegate
-            Object sessionFactory = delegate.getClass().getMethod("getEntityManagerFactory").invoke(delegate);
+            Object sessionFactory =
+                    delegate.getClass().getMethod("getEntityManagerFactory").invoke(delegate);
 
             // Get the properties from the session factory
-            Map<String, Object> props = (Map<String, Object>) sessionFactory.getClass().getMethod("getProperties").invoke(sessionFactory);
+            Map<String, Object> props = (Map<String, Object>)
+                    sessionFactory.getClass().getMethod("getProperties").invoke(sessionFactory);
 
             // Convert the map to Properties
             Properties properties = new Properties();

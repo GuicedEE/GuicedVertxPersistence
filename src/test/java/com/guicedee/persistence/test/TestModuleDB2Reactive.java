@@ -41,4 +41,3 @@ public class TestModuleDB2Reactive extends DatabaseModule<TestModuleDB2Reactive>
         return "jdbc/testDB2Reactive";
     }
 }
-

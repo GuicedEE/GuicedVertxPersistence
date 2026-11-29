@@ -11,15 +11,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 final class ReactiveDatabaseTestSupport {
-    private ReactiveDatabaseTestSupport() {
-    }
+    private ReactiveDatabaseTestSupport() {}
 
     static void assertQuery(Mutiny.SessionFactory factory, String sql) throws Exception {
         CompletableFuture<List<?>> result = new CompletableFuture<>();
         VertXPreStartup.getVertx().runOnContext(ignored -> {
             try {
                 factory.withSession(session -> session.createNativeQuery(sql).getResultList())
-                        .subscribe().with(result::complete, result::completeExceptionally);
+                        .subscribe()
+                        .with(result::complete, result::completeExceptionally);
             } catch (Throwable failure) {
                 result.completeExceptionally(failure);
             }

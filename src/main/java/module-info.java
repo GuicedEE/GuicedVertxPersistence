@@ -14,14 +14,18 @@ import org.hibernate.service.spi.ServiceContributor;
 module com.guicedee.persistence {
     requires java.xml;
     requires com.guicedee.jsonrepresentation;
-    provides com.guicedee.client.services.lifecycle.IGuicePreStartup with com.guicedee.persistence.PersistenceShutdown;
-    provides com.guicedee.client.services.lifecycle.IGuicePostStartup with com.guicedee.persistence.PersistenceStartup;
-    provides com.guicedee.client.services.lifecycle.IGuicePreDestroy with com.guicedee.persistence.PersistenceShutdown;
+
+    provides com.guicedee.client.services.lifecycle.IGuicePreStartup with
+            com.guicedee.persistence.PersistenceShutdown;
+    provides com.guicedee.client.services.lifecycle.IGuicePostStartup with
+            com.guicedee.persistence.PersistenceStartup;
+    provides com.guicedee.client.services.lifecycle.IGuicePreDestroy with
+            com.guicedee.persistence.PersistenceShutdown;
 
     exports com.guicedee.persistence;
     exports com.guicedee.persistence.annotations;
-    //exports com.guicedee.persistence.bind;
-    //exports com.guicedee.persistence.implementations;
+    // exports com.guicedee.persistence.bind;
+    // exports com.guicedee.persistence.implementations;
     exports com.guicedee.persistence.implementations.postgres;
     exports com.guicedee.persistence.implementations.mysql;
     exports com.guicedee.persistence.implementations.db2;
@@ -34,14 +38,10 @@ module com.guicedee.persistence {
     requires transitive org.hibernate.reactive;
     requires transitive com.guicedee.vertx;
     requires transitive com.guicedee.guicedinjection;
-
     requires static com.guicedee.rest;
-
     requires org.slf4j;
-
     requires static lombok;
     requires transitive jakarta.transaction;
-
     requires transitive org.hibernate.orm.core;
     requires static io.vertx.sql.client.pg;
     requires static io.vertx.sql.client.mssql;
@@ -56,30 +56,118 @@ module com.guicedee.persistence {
     uses com.guicedee.persistence.IPropertiesEntityManagerReader;
     uses org.hibernate.bytecode.spi.BytecodeProvider;
 
-    provides IGuiceConfigurator with GuicedConfigurator;
-    provides IPropertiesEntityManagerReader with SystemEnvironmentVariablesPropertiesReader, HibernateEntityManagerProperties,
+    provides IGuiceConfigurator with
+            GuicedConfigurator;
+    provides IPropertiesEntityManagerReader with
+            SystemEnvironmentVariablesPropertiesReader,
+            HibernateEntityManagerProperties,
             DB2HibernateProperties,
             MySqlHibernateProperties,
             OracleHibernateProperties,
             PostgresHibernateProperties,
             SqlServerHibernateProperties;
-    provides IPropertiesConnectionInfoReader with com.guicedee.persistence.implementations.hibernateproperties.HibernateDefaultConnectionBaseBuilder
-            ;
+    provides IPropertiesConnectionInfoReader with
+            com.guicedee.persistence.implementations.hibernateproperties.HibernateDefaultConnectionBaseBuilder;
+    provides ServiceContributor with
+            com.guicedee.persistence.implementations.VertxServiceContributor;
 
-    provides ServiceContributor with com.guicedee.persistence.implementations.VertxServiceContributor;
-
-    opens com.guicedee.persistence to com.google.guice,com.guicedee.guicedinjection,io.vertx.core,io.vertx.codegen.api,org.hibernate.orm.core,net.bytebuddy,io.smallrye.mutiny;
-    opens com.guicedee.persistence.annotations to com.google.guice,com.guicedee.guicedinjection,io.vertx.core,io.vertx.codegen.api,org.hibernate.orm.core,net.bytebuddy,io.smallrye.mutiny;
-    opens com.guicedee.persistence.bind to com.google.guice,com.guicedee.guicedinjection,io.vertx.core,io.vertx.codegen.api,org.hibernate.orm.core,net.bytebuddy,io.smallrye.mutiny;
-    opens com.guicedee.persistence.implementations to com.google.guice,com.guicedee.guicedinjection,io.vertx.core,io.vertx.codegen.api,org.hibernate.orm.core,net.bytebuddy,io.smallrye.mutiny;
-    opens com.guicedee.persistence.implementations.postgres to com.google.guice,com.guicedee.guicedinjection,io.vertx.core,io.vertx.codegen.api,org.hibernate.orm.core,net.bytebuddy,io.smallrye.mutiny;
-    opens com.guicedee.persistence.implementations.mysql to com.google.guice,com.guicedee.guicedinjection,io.vertx.core,io.vertx.codegen.api,org.hibernate.orm.core,net.bytebuddy,io.smallrye.mutiny,io.vertx.sql.client.mysql;
-    opens com.guicedee.persistence.implementations.db2 to com.google.guice,com.guicedee.guicedinjection,io.vertx.core,io.vertx.codegen.api,org.hibernate.orm.core,net.bytebuddy,io.smallrye.mutiny,io.vertx.sql.client.db2;
-    opens com.guicedee.persistence.implementations.sqlserver to com.google.guice,com.guicedee.guicedinjection,io.vertx.core,io.vertx.codegen.api,org.hibernate.orm.core,net.bytebuddy,io.smallrye.mutiny;
-    opens com.guicedee.persistence.implementations.oracle to com.google.guice,com.guicedee.guicedinjection,io.vertx.core,io.vertx.codegen.api,org.hibernate.orm.core,net.bytebuddy,io.smallrye.mutiny,io.vertx.sql.client.oracle;
-    opens com.guicedee.persistence.implementations.vertxsql to com.google.guice,com.guicedee.guicedinjection,io.vertx.core,io.vertx.codegen.api,org.hibernate.orm.core,net.bytebuddy,io.smallrye.mutiny;
-    opens com.guicedee.persistence.implementations.mongodb to com.google.guice,com.guicedee.guicedinjection,io.vertx.core,io.vertx.codegen.api,net.bytebuddy,tools.jackson.databind;
-    opens com.guicedee.persistence.implementations.cassandra to com.google.guice,com.guicedee.guicedinjection,io.vertx.core,io.vertx.codegen.api,net.bytebuddy,tools.jackson.databind;
+    opens com.guicedee.persistence to
+            com.google.guice,
+            com.guicedee.guicedinjection,
+            io.vertx.core,
+            io.vertx.codegen.api,
+            org.hibernate.orm.core,
+            net.bytebuddy,
+            io.smallrye.mutiny;
+    opens com.guicedee.persistence.annotations to
+            com.google.guice,
+            com.guicedee.guicedinjection,
+            io.vertx.core,
+            io.vertx.codegen.api,
+            org.hibernate.orm.core,
+            net.bytebuddy,
+            io.smallrye.mutiny;
+    opens com.guicedee.persistence.bind to
+            com.google.guice,
+            com.guicedee.guicedinjection,
+            io.vertx.core,
+            io.vertx.codegen.api,
+            org.hibernate.orm.core,
+            net.bytebuddy,
+            io.smallrye.mutiny;
+    opens com.guicedee.persistence.implementations to
+            com.google.guice,
+            com.guicedee.guicedinjection,
+            io.vertx.core,
+            io.vertx.codegen.api,
+            org.hibernate.orm.core,
+            net.bytebuddy,
+            io.smallrye.mutiny;
+    opens com.guicedee.persistence.implementations.postgres to
+            com.google.guice,
+            com.guicedee.guicedinjection,
+            io.vertx.core,
+            io.vertx.codegen.api,
+            org.hibernate.orm.core,
+            net.bytebuddy,
+            io.smallrye.mutiny;
+    opens com.guicedee.persistence.implementations.mysql to
+            com.google.guice,
+            com.guicedee.guicedinjection,
+            io.vertx.core,
+            io.vertx.codegen.api,
+            org.hibernate.orm.core,
+            net.bytebuddy,
+            io.smallrye.mutiny,
+            io.vertx.sql.client.mysql;
+    opens com.guicedee.persistence.implementations.db2 to
+            com.google.guice,
+            com.guicedee.guicedinjection,
+            io.vertx.core,
+            io.vertx.codegen.api,
+            org.hibernate.orm.core,
+            net.bytebuddy,
+            io.smallrye.mutiny,
+            io.vertx.sql.client.db2;
+    opens com.guicedee.persistence.implementations.sqlserver to
+            com.google.guice,
+            com.guicedee.guicedinjection,
+            io.vertx.core,
+            io.vertx.codegen.api,
+            org.hibernate.orm.core,
+            net.bytebuddy,
+            io.smallrye.mutiny;
+    opens com.guicedee.persistence.implementations.oracle to
+            com.google.guice,
+            com.guicedee.guicedinjection,
+            io.vertx.core,
+            io.vertx.codegen.api,
+            org.hibernate.orm.core,
+            net.bytebuddy,
+            io.smallrye.mutiny,
+            io.vertx.sql.client.oracle;
+    opens com.guicedee.persistence.implementations.vertxsql to
+            com.google.guice,
+            com.guicedee.guicedinjection,
+            io.vertx.core,
+            io.vertx.codegen.api,
+            org.hibernate.orm.core,
+            net.bytebuddy,
+            io.smallrye.mutiny;
+    opens com.guicedee.persistence.implementations.mongodb to
+            com.google.guice,
+            com.guicedee.guicedinjection,
+            io.vertx.core,
+            io.vertx.codegen.api,
+            net.bytebuddy,
+            tools.jackson.databind;
+    opens com.guicedee.persistence.implementations.cassandra to
+            com.google.guice,
+            com.guicedee.guicedinjection,
+            io.vertx.core,
+            io.vertx.codegen.api,
+            net.bytebuddy,
+            tools.jackson.databind;
 
     exports com.guicedee.persistence.implementations;
     exports com.guicedee.persistence.bind;

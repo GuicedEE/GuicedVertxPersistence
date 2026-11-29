@@ -30,7 +30,9 @@ public class JdbcUrlGenerationTest {
         String jdbcUrl = postgresInfo.getJdbcUrl();
 
         // Verify the URL
-        assertEquals("jdbc:postgresql://localhost:5432/testdb", jdbcUrl, 
+        assertEquals(
+                "jdbc:postgresql://localhost:5432/testdb",
+                jdbcUrl,
                 "PostgreSQL JDBC URL should be generated correctly");
     }
 
@@ -48,8 +50,7 @@ public class JdbcUrlGenerationTest {
         String jdbcUrl = mysqlInfo.getJdbcUrl();
 
         // Verify the URL
-        assertEquals("jdbc:mysql://localhost:3306/testdb", jdbcUrl, 
-                "MySQL JDBC URL should be generated correctly");
+        assertEquals("jdbc:mysql://localhost:3306/testdb", jdbcUrl, "MySQL JDBC URL should be generated correctly");
     }
 
     @Test
@@ -66,7 +67,9 @@ public class JdbcUrlGenerationTest {
         String jdbcUrl = oracleInfo.getJdbcUrl();
 
         // Verify the URL (SID format)
-        assertEquals("jdbc:oracle:thin:@localhost:1521:orcl", jdbcUrl, 
+        assertEquals(
+                "jdbc:oracle:thin:@localhost:1521:orcl",
+                jdbcUrl,
                 "Oracle JDBC URL with SID should be generated correctly");
 
         // Create an Oracle connection info with Service Name
@@ -82,7 +85,9 @@ public class JdbcUrlGenerationTest {
         String serviceJdbcUrl = oracleServiceInfo.getJdbcUrl();
 
         // Verify the URL (Service Name format)
-        assertEquals("jdbc:oracle:thin:@//localhost:1521/orcl", serviceJdbcUrl, 
+        assertEquals(
+                "jdbc:oracle:thin:@//localhost:1521/orcl",
+                serviceJdbcUrl,
                 "Oracle JDBC URL with Service Name should be generated correctly");
     }
 
@@ -100,7 +105,9 @@ public class JdbcUrlGenerationTest {
         String jdbcUrl = sqlServerInfo.getJdbcUrl();
 
         // Verify the URL
-        assertEquals("jdbc:sqlserver://localhost:1433;databaseName=testdb", jdbcUrl, 
+        assertEquals(
+                "jdbc:sqlserver://localhost:1433;databaseName=testdb",
+                jdbcUrl,
                 "SQL Server JDBC URL should be generated correctly");
 
         // Create a SQL Server connection info with instance name
@@ -116,7 +123,9 @@ public class JdbcUrlGenerationTest {
         String instanceJdbcUrl = sqlServerInstanceInfo.getJdbcUrl();
 
         // Verify the URL with instance name
-        assertEquals("jdbc:sqlserver://localhost:1433;databaseName=testdb;instanceName=SQLEXPRESS", instanceJdbcUrl, 
+        assertEquals(
+                "jdbc:sqlserver://localhost:1433;databaseName=testdb;instanceName=SQLEXPRESS",
+                instanceJdbcUrl,
                 "SQL Server JDBC URL with instance name should be generated correctly");
     }
 
@@ -143,8 +152,7 @@ public class JdbcUrlGenerationTest {
         String jdbcUrl = db2Info.getJdbcUrl();
 
         // Verify the URL
-        assertEquals("jdbc:db2://localhost:50000/testdb", jdbcUrl, 
-                "DB2 JDBC URL should be generated correctly");
+        assertEquals("jdbc:db2://localhost:50000/testdb", jdbcUrl, "DB2 JDBC URL should be generated correctly");
     }
 
     @Test
@@ -171,7 +179,8 @@ public class JdbcUrlGenerationTest {
         java.util.Set<String> paramSet = new java.util.HashSet<>(java.util.Arrays.asList(params));
         assertEquals(2, paramSet.size(), "Should have 2 parameters");
         org.junit.jupiter.api.Assertions.assertTrue(paramSet.contains("ssl=true"), "Should contain ssl=true");
-        org.junit.jupiter.api.Assertions.assertTrue(paramSet.contains("sslmode=require"), "Should contain sslmode=require");
+        org.junit.jupiter.api.Assertions.assertTrue(
+                paramSet.contains("sslmode=require"), "Should contain sslmode=require");
     }
 
     @Test
@@ -183,7 +192,9 @@ public class JdbcUrlGenerationTest {
         postgresInfo.setDatabaseName("testdb");
 
         String postgresJdbcUrl = postgresInfo.getJdbcUrl();
-        assertEquals("jdbc:postgresql://localhost:5432/testdb", postgresJdbcUrl, 
+        assertEquals(
+                "jdbc:postgresql://localhost:5432/testdb",
+                postgresJdbcUrl,
                 "PostgreSQL JDBC URL should include default port when not explicitly set");
 
         // Test MySQL with default port
@@ -193,7 +204,9 @@ public class JdbcUrlGenerationTest {
         mysqlInfo.setDatabaseName("testdb");
 
         String mysqlJdbcUrl = mysqlInfo.getJdbcUrl();
-        assertEquals("jdbc:mysql://localhost:3306/testdb", mysqlJdbcUrl, 
+        assertEquals(
+                "jdbc:mysql://localhost:3306/testdb",
+                mysqlJdbcUrl,
                 "MySQL JDBC URL should include default port when not explicitly set");
 
         // Test DB2 with default port
@@ -203,7 +216,9 @@ public class JdbcUrlGenerationTest {
         db2Info.setDatabaseName("testdb");
 
         String db2JdbcUrl = db2Info.getJdbcUrl();
-        assertEquals("jdbc:db2://localhost:50000/testdb", db2JdbcUrl, 
+        assertEquals(
+                "jdbc:db2://localhost:50000/testdb",
+                db2JdbcUrl,
                 "DB2 JDBC URL should include default port when not explicitly set");
     }
 }

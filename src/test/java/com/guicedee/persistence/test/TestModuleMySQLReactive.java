@@ -41,4 +41,3 @@ public class TestModuleMySQLReactive extends DatabaseModule<TestModuleMySQLReact
         return "jdbc/testMySQLReactive";
     }
 }
-

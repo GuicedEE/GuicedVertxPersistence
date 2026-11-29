@@ -18,4 +18,3 @@ public class TestMongoModule extends MongoModule<TestMongoModule> {
                 .setDefaultConnection(true);
     }
 }
-

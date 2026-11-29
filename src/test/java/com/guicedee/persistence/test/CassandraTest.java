@@ -33,8 +33,8 @@ import static org.junit.jupiter.api.Assertions.*;
 public class CassandraTest {
 
     @Container
-    private static final CassandraContainer<?> cassandraContainer = new CassandraContainer<>("cassandra:4.1")
-            .withStartupTimeout(Duration.ofMinutes(3));
+    private static final CassandraContainer<?> cassandraContainer =
+            new CassandraContainer<>("cassandra:4.1").withStartupTimeout(Duration.ofMinutes(3));
 
     @BeforeAll
     public static void setup() {
@@ -48,7 +48,9 @@ public class CassandraTest {
         System.setProperty("cassandra.host", cassandraContainer.getHost());
         System.setProperty("cassandra.port", String.valueOf(cassandraContainer.getMappedPort(9042)));
 
-        log.info("Cassandra container started at {}:{}", cassandraContainer.getHost(),
+        log.info(
+                "Cassandra container started at {}:{}",
+                cassandraContainer.getHost(),
                 cassandraContainer.getMappedPort(9042));
     }
 
@@ -77,21 +79,24 @@ public class CassandraTest {
         CountDownLatch latch = new CountDownLatch(1);
 
         // Create a keyspace and table, insert data, then query
-        client.execute("CREATE KEYSPACE IF NOT EXISTS test_ks WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1}")
+        client.execute(
+                        "CREATE KEYSPACE IF NOT EXISTS test_ks WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1}")
                 .onComplete(ksResult -> {
                     if (ksResult.failed()) {
                         log.error("❌ Keyspace creation failed", ksResult.cause());
                         latch.countDown();
                         return;
                     }
-                    client.execute("CREATE TABLE IF NOT EXISTS test_ks.books (id text PRIMARY KEY, title text, author text)")
+                    client.execute(
+                                    "CREATE TABLE IF NOT EXISTS test_ks.books (id text PRIMARY KEY, title text, author text)")
                             .onComplete(tableResult -> {
                                 if (tableResult.failed()) {
                                     log.error("❌ Table creation failed", tableResult.cause());
                                     latch.countDown();
                                     return;
                                 }
-                                client.execute("INSERT INTO test_ks.books (id, title, author) VALUES ('1', 'The Hobbit', 'J. R. R. Tolkien')")
+                                client.execute(
+                                                "INSERT INTO test_ks.books (id, title, author) VALUES ('1', 'The Hobbit', 'J. R. R. Tolkien')")
                                         .onComplete(insertResult -> {
                                             if (insertResult.failed()) {
                                                 log.error("❌ Insert failed", insertResult.cause());
@@ -106,7 +111,10 @@ public class CassandraTest {
                                                             var row = rows.get(0);
                                                             assertEquals("The Hobbit", row.getString("title"));
                                                             assertEquals("J. R. R. Tolkien", row.getString("author"));
-                                                            log.info("✅ Query result: title={}, author={}", row.getString("title"), row.getString("author"));
+                                                            log.info(
+                                                                    "✅ Query result: title={}, author={}",
+                                                                    row.getString("title"),
+                                                                    row.getString("author"));
                                                         } else {
                                                             log.error("❌ Query failed", ar.cause());
                                                         }
@@ -119,6 +127,3 @@ public class CassandraTest {
         assertTrue(latch.await(60, TimeUnit.SECONDS), "Operation should complete within 60 seconds");
     }
 }
-
-
-

@@ -28,7 +28,7 @@ public class PostgresConnectionBaseInfo extends CleanVertxConnectionBaseInfo {
     /**
      * Creates a new PostgresConnectionBaseInfo instance.
      */
-    public PostgresConnectionBaseInfo() { 
+    public PostgresConnectionBaseInfo() {
         super();
         setDriver("postgresql");
     }
@@ -50,7 +50,8 @@ public class PostgresConnectionBaseInfo extends CleanVertxConnectionBaseInfo {
      */
     protected PgConnectOptions createConnectOptions() {
         String url = getUrl();
-        return url == null || url.isEmpty() ? new PgConnectOptions()
+        return url == null || url.isEmpty()
+                ? new PgConnectOptions()
                 : PgConnectOptions.fromUri(url.startsWith("jdbc:") ? url.substring(5) : url);
     }
 
@@ -62,8 +63,11 @@ public class PostgresConnectionBaseInfo extends CleanVertxConnectionBaseInfo {
             // Debug: record the context/thread where the pool is created
             try {
                 var ctx = io.vertx.core.Context.isOnEventLoopThread() ? io.vertx.core.Vertx.currentContext() : null;
-                log.info("[DB-POOL] Creating PostgreSQL Vert.x Pool for PU='{}' on thread='{}' context='{}'", 
-                        getPersistenceUnitName(), Thread.currentThread().getName(), (ctx == null ? "<none>" : ctx));
+                log.info(
+                        "[DB-POOL] Creating PostgreSQL Vert.x Pool for PU='{}' on thread='{}' context='{}'",
+                        getPersistenceUnitName(),
+                        Thread.currentThread().getName(),
+                        (ctx == null ? "<none>" : ctx));
             } catch (Throwable ignore) {
                 // best-effort logging only
             }
@@ -82,8 +86,7 @@ public class PostgresConnectionBaseInfo extends CleanVertxConnectionBaseInfo {
             connectOptions.setCachePreparedStatements(true);
 
             // Set basic connection properties
-            try
-            {
+            try {
                 if (getServerName() != null) {
                     try {
                         connectOptions.setHost(getServerName());
@@ -91,14 +94,11 @@ public class PostgresConnectionBaseInfo extends CleanVertxConnectionBaseInfo {
                         log.error("Error setting host for PostgreSQL connection", e);
                     }
                 }
-            }
-            catch (Exception e)
-            {
+            } catch (Exception e) {
                 throw new RuntimeException(e);
             }
 
-            try
-            {
+            try {
                 if (getPort() != null) {
                     try {
                         connectOptions.setPort(Integer.parseInt(getPort()));
@@ -106,14 +106,11 @@ public class PostgresConnectionBaseInfo extends CleanVertxConnectionBaseInfo {
                         log.error("Error setting port for PostgreSQL connection", e);
                     }
                 }
-            }
-            catch (Exception e)
-            {
+            } catch (Exception e) {
                 throw new RuntimeException(e);
             }
 
-            try
-            {
+            try {
                 if (getDatabaseName() != null) {
                     try {
                         connectOptions.setDatabase(getDatabaseName());
@@ -121,14 +118,11 @@ public class PostgresConnectionBaseInfo extends CleanVertxConnectionBaseInfo {
                         log.error("Error setting database for PostgreSQL connection", e);
                     }
                 }
-            }
-            catch (Exception e)
-            {
+            } catch (Exception e) {
                 throw new RuntimeException(e);
             }
 
-            try
-            {
+            try {
                 if (getUsername() != null) {
                     try {
                         connectOptions.setUser(getUsername());
@@ -136,14 +130,11 @@ public class PostgresConnectionBaseInfo extends CleanVertxConnectionBaseInfo {
                         log.error("Error setting user for PostgreSQL connection", e);
                     }
                 }
-            }
-            catch (Exception e)
-            {
+            } catch (Exception e) {
                 throw new RuntimeException(e);
             }
 
-            try
-            {
+            try {
                 if (getPassword() != null) {
                     try {
                         connectOptions.setPassword(getPassword());
@@ -151,9 +142,7 @@ public class PostgresConnectionBaseInfo extends CleanVertxConnectionBaseInfo {
                         log.error("Error setting password for PostgreSQL connection", e);
                     }
                 }
-            }
-            catch (Exception e)
-            {
+            } catch (Exception e) {
                 throw new RuntimeException(e);
             }
 
@@ -203,7 +192,8 @@ public class PostgresConnectionBaseInfo extends CleanVertxConnectionBaseInfo {
                 // Name the pool so it is reused across contexts when the same name is requested
                 // This helps Hibernate Reactive pick up the same underlying pool when configured with the same name
                 PoolOptions.class.getMethod("setName", String.class).invoke(poolOptions, poolName);
-                log.info("[DB-POOL] Using shared named pool='{}' maxSize={} for PostgreSQL", poolName, getMaxPoolSize());
+                log.info(
+                        "[DB-POOL] Using shared named pool='{}' maxSize={} for PostgreSQL", poolName, getMaxPoolSize());
             } catch (NoSuchMethodException e) {
                 log.debug("Vert.x PoolOptions.setName not available on this version, continuing without explicit name");
             } catch (Throwable t) {

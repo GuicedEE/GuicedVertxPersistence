@@ -44,7 +44,8 @@ public class SystemEnvironmentVariablesPropertiesReaderTest {
     public void testProcessMultiplePlaceholders() {
         // Create properties with a JDBC URL containing multiple placeholders
         Properties properties = new Properties();
-        properties.setProperty("hibernate.connection.url", 
+        properties.setProperty(
+                "hibernate.connection.url",
                 "jdbc:postgresql://${postgres.host:localhost}:${postgres.port:5432}/${postgres.database:testdb}");
 
         // Process the properties
@@ -52,7 +53,9 @@ public class SystemEnvironmentVariablesPropertiesReaderTest {
 
         // Verify that all placeholders were replaced correctly
         String expectedUrl = "jdbc:postgresql://db.example.com:5432/mydb";
-        assertEquals(expectedUrl, properties.getProperty("hibernate.connection.url"),
+        assertEquals(
+                expectedUrl,
+                properties.getProperty("hibernate.connection.url"),
                 "Should replace all placeholders in the JDBC URL");
     }
 
@@ -61,7 +64,8 @@ public class SystemEnvironmentVariablesPropertiesReaderTest {
         // Create properties with a JDBC URL containing multiple placeholders
         // Don't set system properties for these, so defaults should be used
         Properties properties = new Properties();
-        properties.setProperty("hibernate.connection.url", 
+        properties.setProperty(
+                "hibernate.connection.url",
                 "jdbc:postgresql://${custom.host:localhost}:${custom.port:5433}/${custom.database:customdb}");
 
         // Process the properties
@@ -69,7 +73,9 @@ public class SystemEnvironmentVariablesPropertiesReaderTest {
 
         // Verify that all placeholders were replaced with default values
         String expectedUrl = "jdbc:postgresql://localhost:5433/customdb";
-        assertEquals(expectedUrl, properties.getProperty("hibernate.connection.url"),
+        assertEquals(
+                expectedUrl,
+                properties.getProperty("hibernate.connection.url"),
                 "Should replace all placeholders with default values when system properties are not set");
     }
 
@@ -77,7 +83,8 @@ public class SystemEnvironmentVariablesPropertiesReaderTest {
     public void testProcessMixedPlaceholders() {
         // Create properties with a JDBC URL containing a mix of system properties and defaults
         Properties properties = new Properties();
-        properties.setProperty("hibernate.connection.url", 
+        properties.setProperty(
+                "hibernate.connection.url",
                 "jdbc:postgresql://${postgres.host:localhost}:${custom.port:5433}/${postgres.database:testdb}");
 
         // Process the properties
@@ -85,7 +92,9 @@ public class SystemEnvironmentVariablesPropertiesReaderTest {
 
         // Verify that all placeholders were replaced correctly
         String expectedUrl = "jdbc:postgresql://db.example.com:5433/mydb";
-        assertEquals(expectedUrl, properties.getProperty("hibernate.connection.url"),
+        assertEquals(
+                expectedUrl,
+                properties.getProperty("hibernate.connection.url"),
                 "Should replace placeholders with system properties when available and defaults when not");
     }
 
@@ -102,7 +111,9 @@ public class SystemEnvironmentVariablesPropertiesReaderTest {
         reader.processProperties(nullDescriptor, properties);
 
         // Verify that the property was replaced correctly
-        assertEquals("dbuser", properties.getProperty("hibernate.connection.username"),
+        assertEquals(
+                "dbuser",
+                properties.getProperty("hibernate.connection.username"),
                 "Should replace direct format property with system property value");
     }
 
@@ -119,7 +130,9 @@ public class SystemEnvironmentVariablesPropertiesReaderTest {
         reader.processProperties(nullDescriptor, properties);
 
         // Verify that the property was replaced correctly
-        assertEquals("secret", properties.getProperty("hibernate.connection.password"),
+        assertEquals(
+                "secret",
+                properties.getProperty("hibernate.connection.password"),
                 "Should replace plain property with system property value");
     }
 }

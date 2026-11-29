@@ -38,12 +38,14 @@ import static javax.xml.stream.XMLStreamConstants.*;
  */
 public final class PersistenceDescriptorParser {
     private static final String NAMESPACE = "https://jakarta.ee/xml/ns/persistence";
+
     private PersistenceDescriptorParser() {}
 
-    public static Map<String, PersistenceUnitDescriptor> parse(List<URL> urls,
-            Function<List<URL>, Map<String, PersistenceUnitDescriptor>> original) {
-        boolean fallback = "hibernate".equalsIgnoreCase(Environment.getSystemPropertyOrEnvironment(
-                "GUICEDEE_PERSISTENCE_XML_PARSER", "auto"));
+    public static Map<String, PersistenceUnitDescriptor> parse(
+            List<URL> urls, Function<List<URL>, Map<String, PersistenceUnitDescriptor>> original) {
+        boolean fallback = "hibernate"
+                .equalsIgnoreCase(
+                        Environment.getSystemPropertyOrEnvironment("GUICEDEE_PERSISTENCE_XML_PARSER", "auto"));
         int maxBytes = maximumDescriptorBytes();
         try {
             var factory = XMLInputFactory.newDefaultFactory();
@@ -67,13 +69,17 @@ public final class PersistenceDescriptorParser {
                     bytes = input.readNBytes(maxBytes + 1);
                 }
                 if (bytes.length > maxBytes) {
-                    throw new PersistenceException("Persistence descriptor exceeds GUICEDEE_PERSISTENCE_XML_MAX_BYTES: " + url);
+                    throw new PersistenceException(
+                            "Persistence descriptor exceeds GUICEDEE_PERSISTENCE_XML_MAX_BYTES: " + url);
                 }
                 var reader = factory.createXMLStreamReader(new ByteArrayInputStream(bytes));
                 try {
                     if (!fallback) {
-                        try { readDocument(reader, url, units); }
-                        catch (UnsupportedDescriptor | IllegalArgumentException unsupported) { fallback = true; }
+                        try {
+                            readDocument(reader, url, units);
+                        } catch (UnsupportedDescriptor | IllegalArgumentException unsupported) {
+                            fallback = true;
+                        }
                     }
                     // Validate the entire document and every resource, even after discovering an
                     // unsupported grammar or when the original parser was explicitly selected.
@@ -94,18 +100,26 @@ public final class PersistenceDescriptorParser {
         try {
             int limit = Integer.parseInt(configured);
             if (limit > 0 && limit < Integer.MAX_VALUE) return limit;
-        } catch (NumberFormatException ignored) { }
-        throw new PersistenceException("GUICEDEE_PERSISTENCE_XML_MAX_BYTES must be a positive integer below 2147483647");
+        } catch (NumberFormatException ignored) {
+        }
+        throw new PersistenceException(
+                "GUICEDEE_PERSISTENCE_XML_MAX_BYTES must be a positive integer below 2147483647");
     }
 
     private static URL snapshot(URL location, byte[] bytes) throws IOException {
         // Hibernate must parse the exact bytes that passed validation, without reopening a
         // changing file or network URL. Preserve the URL for persistence-unit root resolution.
         return new URL(null, location.toExternalForm(), new URLStreamHandler() {
-            @Override protected URLConnection openConnection(URL url) {
+            @Override
+            protected URLConnection openConnection(URL url) {
                 return new URLConnection(url) {
-                    @Override public void connect() { }
-                    @Override public InputStream getInputStream() { return new ByteArrayInputStream(bytes); }
+                    @Override
+                    public void connect() {}
+
+                    @Override
+                    public InputStream getInputStream() {
+                        return new ByteArrayInputStream(bytes);
+                    }
                 };
             }
         });
@@ -114,13 +128,14 @@ public final class PersistenceDescriptorParser {
     private static int secureNext(XMLStreamReader reader) throws XMLStreamException {
         int event = reader.next();
         if (event == DTD || event == ENTITY_REFERENCE) {
-            throw new PersistenceException("DTD declarations and entity references are not allowed in persistence descriptors");
+            throw new PersistenceException(
+                    "DTD declarations and entity references are not allowed in persistence descriptors");
         }
         return event;
     }
 
-    private static void readDocument(XMLStreamReader reader, URL url,
-                                     Map<String, PersistenceUnitDescriptor> units) throws XMLStreamException {
+    private static void readDocument(XMLStreamReader reader, URL url, Map<String, PersistenceUnitDescriptor> units)
+            throws XMLStreamException {
         require(nextTag(reader) == START_ELEMENT);
         element(reader, "persistence");
         attributes(reader, Set.of("version"), true);
@@ -132,11 +147,14 @@ public final class PersistenceDescriptorParser {
             attributes(reader, Set.of("name", "transaction-type"), false);
             String name = reader.getAttributeValue(null, "name");
             require(name != null && !name.isEmpty() && !units.containsKey(name));
-            var unit = new ParsedPersistenceXmlDescriptor(ArchiveHelper.getJarURLFromURLEntry(url, "/META-INF/persistence.xml"));
+            var unit = new ParsedPersistenceXmlDescriptor(
+                    ArchiveHelper.getJarURLFromURLEntry(url, "/META-INF/persistence.xml"));
             unit.setName(name);
             String transaction = reader.getAttributeValue(null, "transaction-type");
-            unit.setTransactionType(transaction == null ? PersistenceUnitTransactionType.RESOURCE_LOCAL
-                    : PersistenceUnitTransactionType.valueOf(transaction));
+            unit.setTransactionType(
+                    transaction == null
+                            ? PersistenceUnitTransactionType.RESOURCE_LOCAL
+                            : PersistenceUnitTransactionType.valueOf(transaction));
             readUnit(reader, unit);
             units.put(name, unit);
             count++;
@@ -145,12 +163,16 @@ public final class PersistenceDescriptorParser {
         require(count > 0);
         while (reader.hasNext()) {
             int event = secureNext(reader);
-            require(event == END_DOCUMENT || event == COMMENT || event == PROCESSING_INSTRUCTION
-                    || event == SPACE || event == CHARACTERS && reader.isWhiteSpace());
+            require(event == END_DOCUMENT
+                    || event == COMMENT
+                    || event == PROCESSING_INSTRUCTION
+                    || event == SPACE
+                    || event == CHARACTERS && reader.isWhiteSpace());
         }
     }
 
-    private static void readUnit(XMLStreamReader reader, ParsedPersistenceXmlDescriptor unit) throws XMLStreamException {
+    private static void readUnit(XMLStreamReader reader, ParsedPersistenceXmlDescriptor unit)
+            throws XMLStreamException {
         int order = 0;
         var seen = new HashSet<String>();
         while (nextTag(reader) == START_ELEMENT) {
@@ -184,13 +206,16 @@ public final class PersistenceDescriptorParser {
                 }
                 case "shared-cache-mode" -> unit.setSharedCacheMode(SharedCacheMode.valueOf(value.trim()));
                 case "validation-mode" -> unit.setValidationMode(ValidationMode.valueOf(value.trim()));
-                default -> { /* Description has no corresponding descriptor field. */ }
+                default -> {
+                    /* Description has no corresponding descriptor field. */
+                }
             }
         }
         element(reader, "persistence-unit");
     }
 
-    private static void readProperties(XMLStreamReader reader, ParsedPersistenceXmlDescriptor unit) throws XMLStreamException {
+    private static void readProperties(XMLStreamReader reader, ParsedPersistenceXmlDescriptor unit)
+            throws XMLStreamException {
         int count = 0;
         while (nextTag(reader) == START_ELEMENT) {
             element(reader, "property");
@@ -210,7 +235,9 @@ public final class PersistenceDescriptorParser {
         while (reader.hasNext()) {
             int event = secureNext(reader);
             if (event == START_ELEMENT || event == END_ELEMENT) return event;
-            require(event == COMMENT || event == PROCESSING_INSTRUCTION || event == SPACE
+            require(event == COMMENT
+                    || event == PROCESSING_INSTRUCTION
+                    || event == SPACE
                     || (event == CHARACTERS || event == CDATA) && reader.isWhiteSpace());
         }
         throw new UnsupportedDescriptor();
@@ -225,8 +252,9 @@ public final class PersistenceDescriptorParser {
             String namespace = reader.getAttributeNamespace(i);
             String name = reader.getAttributeLocalName(i);
             require((namespace == null || namespace.isEmpty()) && allowed.contains(name)
-                    || schemaLocation && XMLConstants.W3C_XML_SCHEMA_INSTANCE_NS_URI.equals(namespace)
-                    && "schemaLocation".equals(name));
+                    || schemaLocation
+                            && XMLConstants.W3C_XML_SCHEMA_INSTANCE_NS_URI.equals(namespace)
+                            && "schemaLocation".equals(name));
         }
     }
 
@@ -235,6 +263,8 @@ public final class PersistenceDescriptorParser {
     }
 
     private static final class UnsupportedDescriptor extends RuntimeException {
-        private UnsupportedDescriptor() { super(null, null, false, false); }
+        private UnsupportedDescriptor() {
+            super(null, null, false, false);
+        }
     }
 }

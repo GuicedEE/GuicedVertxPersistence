@@ -32,8 +32,7 @@ import java.util.Map;
  *
  * @author dhanji@gmail.com (Dhanji R. Prasanna)
  */
-public final class JtaPersistModule extends PersistModule
-{
+public final class JtaPersistModule extends PersistModule {
     private final String jpaUnit;
     private final ConnectionBaseInfo connectionBaseInfo;
 
@@ -55,8 +54,10 @@ public final class JtaPersistModule extends PersistModule
      * @param connectionBaseInfo the connection settings backing the unit
      * @param annotation the EntityManager binding annotation metadata
      */
-    public JtaPersistModule(String jpaUnit, ConnectionBaseInfo connectionBaseInfo, com.guicedee.persistence.annotations.EntityManager annotation)
-    {
+    public JtaPersistModule(
+            String jpaUnit,
+            ConnectionBaseInfo connectionBaseInfo,
+            com.guicedee.persistence.annotations.EntityManager annotation) {
         this.annotation = annotation;
         Preconditions.checkArgument(
                 null != jpaUnit && jpaUnit.length() > 0, "JPA unit name must be a non-empty string.");
@@ -79,8 +80,7 @@ public final class JtaPersistModule extends PersistModule
      * @param clazz The class to create a Key for
      * @return A Key for the given class with the jpaUnit as the named binding
      */
-    private <T> Key<T> getKey(Class<T> clazz)
-    {
+    private <T> Key<T> getKey(Class<T> clazz) {
         return Key.get(clazz, Names.named(jpaUnit));
     }
 
@@ -91,8 +91,7 @@ public final class JtaPersistModule extends PersistModule
      * @param clazz The class to create Keys for
      * @return A List of Keys for the given class
      */
-    private <T> List<Key<T>> getKeys(Class<T> clazz)
-    {
+    private <T> List<Key<T>> getKeys(Class<T> clazz) {
         List<Key<T>> keys = Lists.newArrayList();
         keys.add(Key.get(clazz, Names.named(jpaUnit)));
         return keys;
@@ -102,42 +101,35 @@ public final class JtaPersistModule extends PersistModule
      * Configures persistence services, properties, and reactive bindings.
      */
     @Override
-    protected void configurePersistence()
-    {
+    protected void configurePersistence() {
         JtaPersistService ps = new JtaPersistService(jpaUnit, properties, descriptor);
         com.guicedee.persistence.PersistenceShutdown.registerOwnedPool(properties);
         com.guicedee.persistence.PersistenceShutdown.register(ps);
         // Create a direct provider for Mutiny.SessionFactory
         // Bind with both keys (named and annotation)
-        for (Key<Map> key : getKeys(Map.class))
-        {
+        for (Key<Map> key : getKeys(Map.class)) {
             bind(key).toInstance(properties);
         }
 
-        for (Key<JtaPersistService> key : getKeys(JtaPersistService.class))
-        {
+        for (Key<JtaPersistService> key : getKeys(JtaPersistService.class)) {
             bind(key).toInstance(ps);
         }
 
         Key<JtaPersistService> jtaPersistServiceKey = getKey(JtaPersistService.class);
 
-        for (Key<PersistService> key : getKeys(PersistService.class))
-        {
+        for (Key<PersistService> key : getKeys(PersistService.class)) {
             bind(key).to(jtaPersistServiceKey);
         }
 
         // Check if the connection is reactive
-        if (connectionBaseInfo.isReactive())
-        {
+        if (connectionBaseInfo.isReactive()) {
             // Bind Mutiny.SessionFactory with the provider
-            for (Key<Mutiny.SessionFactory> key : getKeys(Mutiny.SessionFactory.class))
-            {
+            for (Key<Mutiny.SessionFactory> key : getKeys(Mutiny.SessionFactory.class)) {
                 bind(key).toProvider(ps.getSessionFactoryProvider());
             }
         }
 
-        if (!defaultSet && connectionBaseInfo.isDefaultConnection())
-        {
+        if (!defaultSet && connectionBaseInfo.isDefaultConnection()) {
             defaultSet = true;
             // For default bindings, we use the named key
             //   bind(EntityManagerFactory.class).to(getKey(EntityManagerFactory.class));
@@ -146,10 +138,9 @@ public final class JtaPersistModule extends PersistModule
             //   bind(JtaPersistOptions.class).to(getKey(JtaPersistOptions.class));
             bind(Mutiny.SessionFactory.class).toProvider(ps.getSessionFactoryProvider());
             //  bind(Mutiny.Session.class).toProvider(MutinySessionProvider.class);
-        }
-        else if (defaultSet && connectionBaseInfo.isDefaultConnection())
-        {
-            //throw new InvalidConnectionInfoException("Cannot have two database connection information set as default - " + jpaUnit + " - " + connectionBaseInfo);
+        } else if (defaultSet && connectionBaseInfo.isDefaultConnection()) {
+            // throw new InvalidConnectionInfoException("Cannot have two database connection information set as default
+            // - " + jpaUnit + " - " + connectionBaseInfo);
         }
     }
 
@@ -160,8 +151,7 @@ public final class JtaPersistModule extends PersistModule
      *                   the specification.
      * @since 4.0 (since 3.0 with a parameter type of {@code java.util.Properties})
      */
-    public JtaPersistModule properties(Map<?, ?> properties)
-    {
+    public JtaPersistModule properties(Map<?, ?> properties) {
         this.properties = properties;
         return this;
     }
@@ -175,10 +165,8 @@ public final class JtaPersistModule extends PersistModule
      * @param <T> the finder interface type
      * @return this module for chaining
      */
-    public <T> JtaPersistModule addFinder(Class<T> iface)
-    {
+    public <T> JtaPersistModule addFinder(Class<T> iface) {
         dynamicFinders.add(iface);
         return this;
     }
-
 }

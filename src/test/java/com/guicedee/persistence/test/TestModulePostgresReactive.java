@@ -20,7 +20,8 @@ public class TestModulePostgresReactive extends TestModulePostgres {
 
     @Override
     protected ConnectionBaseInfo getConnectionBaseInfo(PersistenceUnitDescriptor unit, Properties filteredProperties) {
-        PostgresConnectionBaseInfo connectionInfo = (PostgresConnectionBaseInfo) super.getConnectionBaseInfo(unit, filteredProperties);
+        PostgresConnectionBaseInfo connectionInfo =
+                (PostgresConnectionBaseInfo) super.getConnectionBaseInfo(unit, filteredProperties);
         // Set reactive to true to test the reactive functionality
         connectionInfo.setReactive(true);
         return connectionInfo;

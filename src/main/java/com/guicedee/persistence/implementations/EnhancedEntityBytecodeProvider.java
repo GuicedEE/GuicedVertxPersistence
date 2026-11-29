@@ -36,19 +36,32 @@ public final class EnhancedEntityBytecodeProvider implements BytecodeProvider {
         return current;
     }
 
-    @Override public ReflectionOptimizer getReflectionOptimizer(Class type, String[] getters, String[] setters, Class[] types) {
-        return PersistentAttributeInterceptable.class.isAssignableFrom(type) ? null
+    @Override
+    public ReflectionOptimizer getReflectionOptimizer(Class type, String[] getters, String[] setters, Class[] types) {
+        return PersistentAttributeInterceptable.class.isAssignableFrom(type)
+                ? null
                 : delegate().getReflectionOptimizer(type, getters, setters, types);
     }
 
-    @Override public ReflectionOptimizer getReflectionOptimizer(Class<?> type, Map<String, PropertyAccess> access) {
-        return PersistentAttributeInterceptable.class.isAssignableFrom(type) ? null
+    @Override
+    public ReflectionOptimizer getReflectionOptimizer(Class<?> type, Map<String, PropertyAccess> access) {
+        return PersistentAttributeInterceptable.class.isAssignableFrom(type)
+                ? null
                 : delegate().getReflectionOptimizer(type, access);
     }
 
-    @Override public ProxyFactoryFactory getProxyFactoryFactory() { return delegate().getProxyFactoryFactory(); }
-    @Override public Enhancer getEnhancer(EnhancementContext context) { return delegate().getEnhancer(context); }
-    @Override public void resetCaches() {
+    @Override
+    public ProxyFactoryFactory getProxyFactoryFactory() {
+        return delegate().getProxyFactoryFactory();
+    }
+
+    @Override
+    public Enhancer getEnhancer(EnhancementContext context) {
+        return delegate().getEnhancer(context);
+    }
+
+    @Override
+    public void resetCaches() {
         BytecodeProvider current = delegate;
         if (current != null) current.resetCaches();
     }

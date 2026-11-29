@@ -8,8 +8,7 @@ import com.guicedee.client.services.lifecycle.IGuiceConfigurator;
  * Enables classpath, annotation, field, and method scanning with relaxed visibility
  * so persistence annotations and bindings are discovered consistently.
  */
-public class GuicedConfigurator implements IGuiceConfigurator<GuicedConfigurator>
-{
+public class GuicedConfigurator implements IGuiceConfigurator<GuicedConfigurator> {
     /**
      * Applies scanning configuration suitable for persistence wiring.
      *
@@ -17,9 +16,9 @@ public class GuicedConfigurator implements IGuiceConfigurator<GuicedConfigurator
      * @return the same configuration instance with scanning options enabled
      */
     @Override
-    public IGuiceConfig<?> configure(IGuiceConfig<?> iGuiceConfig)
-    {
-        iGuiceConfig.setMethodInfo(true)
+    public IGuiceConfig<?> configure(IGuiceConfig<?> iGuiceConfig) {
+        iGuiceConfig
+                .setMethodInfo(true)
                 .setFieldInfo(true)
                 .setAllowPaths(true)
                 .setClasspathScanning(true)
@@ -27,8 +26,7 @@ public class GuicedConfigurator implements IGuiceConfigurator<GuicedConfigurator
                 .setFieldScanning(true)
                 .setIgnoreClassVisibility(true)
                 .setIgnoreFieldVisibility(true)
-                .setIgnoreMethodVisibility(true)
-        ;
+                .setIgnoreMethodVisibility(true);
         return iGuiceConfig;
     }
 }

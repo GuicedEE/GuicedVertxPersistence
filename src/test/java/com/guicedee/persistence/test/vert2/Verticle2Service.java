@@ -11,19 +11,20 @@ import org.hibernate.reactive.mutiny.Mutiny;
 @Log4j2
 public class Verticle2Service {
 
-
     @Inject
     Mutiny.SessionFactory sessionFactory;
+
     @Inject
     @Named("Verticle2Bus")
     VertxEventPublisher<String> publisher;
 
-    public Uni<Boolean> perform()
-    {
-        log.info("Performing work in Verticle2 on thread='{}' ctx='{}'", Thread.currentThread().getName(), Vertx.currentContext());
+    public Uni<Boolean> perform() {
+        log.info(
+                "Performing work in Verticle2 on thread='{}' ctx='{}'",
+                Thread.currentThread().getName(),
+                Vertx.currentContext());
         return Uni.createFrom()
                 .completionStage(publisher.request("go").toCompletionStage())
                 .replaceWith(Boolean.TRUE);
     }
-
 }

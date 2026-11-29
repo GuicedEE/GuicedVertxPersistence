@@ -7,7 +7,9 @@ import java.util.function.Supplier;
 /** Optional inclusive bootstrap spans, emitted only for an explicitly instrumented launch. */
 @Log4j2
 public final class PersistenceDiagnostics {
-    private static final boolean ENABLED = !Environment.getSystemPropertyOrEnvironment("GUICEDEE_DIAGNOSTICS_DIR", "").isBlank();
+    private static final boolean ENABLED = !Environment.getSystemPropertyOrEnvironment("GUICEDEE_DIAGNOSTICS_DIR", "")
+            .isBlank();
+
     private PersistenceDiagnostics() {}
 
     public static <T> T measure(String phase, String unit, Supplier<T> work) {
@@ -19,8 +21,12 @@ public final class PersistenceDiagnostics {
             success = true;
             return result;
         } finally {
-            log.info("[PERSISTENCE-PHASE] phase={} unit={} durationNs={} success={}",
-                    phase, unit, System.nanoTime() - start, success);
+            log.info(
+                    "[PERSISTENCE-PHASE] phase={} unit={} durationNs={} success={}",
+                    phase,
+                    unit,
+                    System.nanoTime() - start,
+                    success);
         }
     }
 }

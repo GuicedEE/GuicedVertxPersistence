@@ -6,7 +6,6 @@ import com.guicedee.persistence.ConnectionBaseInfoFactory;
 import com.guicedee.persistence.IPropertiesConnectionInfoReader;
 import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 
-
 import java.util.Properties;
 
 /**
@@ -14,8 +13,7 @@ import java.util.Properties;
  * This implementation supports both standard JPA properties and Vertx-specific properties.
  */
 public class VertxSqlClientConnectionBaseBuilder
-        implements IPropertiesConnectionInfoReader<VertxSqlClientConnectionBaseBuilder>
-{
+        implements IPropertiesConnectionInfoReader<VertxSqlClientConnectionBaseBuilder> {
     /**
      * Populates connection info from persistence properties and returns a database-specific
      * {@link ConnectionBaseInfo} implementation when possible.
@@ -26,21 +24,18 @@ public class VertxSqlClientConnectionBaseBuilder
      * @return a populated, possibly database-specific, connection info instance
      */
     @Override
-    public ConnectionBaseInfo populateConnectionBaseInfo(PersistenceUnitDescriptor unit, Properties filteredProperties, ConnectionBaseInfo cbi)
-    {
+    public ConnectionBaseInfo populateConnectionBaseInfo(
+            PersistenceUnitDescriptor unit, Properties filteredProperties, ConnectionBaseInfo cbi) {
         // First populate the original ConnectionBaseInfo
-        for (String prop : filteredProperties.stringPropertyNames())
-        {
+        for (String prop : filteredProperties.stringPropertyNames()) {
             String value = filteredProperties.getProperty(prop);
 
             // Handle standard JPA properties
-            switch (prop)
-            {
+            switch (prop) {
                 // Basic connection properties
                 case "jakarta.persistence.jdbc.url":
                 case "javax.persistence.jdbc.url":
-                case "hibernate.connection.url":
-                {
+                case "hibernate.connection.url": {
                     cbi.setUrl(value);
 
                     // Try to extract host, port, and database from URL if not already set
@@ -51,42 +46,36 @@ public class VertxSqlClientConnectionBaseBuilder
                 }
                 case "jakarta.persistence.jdbc.user":
                 case "javax.persistence.jdbc.user":
-                case "hibernate.connection.user":
-                {
+                case "hibernate.connection.user": {
                     cbi.setUsername(value);
                     break;
                 }
                 case "jakarta.persistence.jdbc.password":
                 case "javax.persistence.jdbc.password":
-                case "hibernate.connection.password":
-                {
+                case "hibernate.connection.password": {
                     cbi.setPassword(value);
                     break;
                 }
                 case "jakarta.persistence.jdbc.driver":
                 case "javax.persistence.jdbc.driver":
-                case "hibernate.connection.driver_class":
-                {
+                case "hibernate.connection.driver_class": {
                     cbi.setDriverClass(value);
                     break;
                 }
 
                 // Vertx-specific properties
                 case "vertx.sql.host":
-                case "hibernate.vertx.host":
-                {
+                case "hibernate.vertx.host": {
                     cbi.setServerName(value);
                     break;
                 }
                 case "vertx.sql.port":
-                case "hibernate.vertx.port":
-                {
+                case "hibernate.vertx.port": {
                     cbi.setPort(value);
                     break;
                 }
                 case "vertx.sql.database":
-                case "hibernate.vertx.database":
-                {
+                case "hibernate.vertx.database": {
                     cbi.setDatabaseName(value);
                     break;
                 }
@@ -94,8 +83,7 @@ public class VertxSqlClientConnectionBaseBuilder
                 // Connection pool properties
                 case "vertx.sql.pool.max-size":
                 case "hibernate.vertx.pool.max-size":
-                case "hibernate.hikari.maximumPoolSize":
-                {
+                case "hibernate.hikari.maximumPoolSize": {
                     try {
                         cbi.setMaxPoolSize(Integer.parseInt(value));
                     } catch (NumberFormatException e) {
@@ -105,8 +93,7 @@ public class VertxSqlClientConnectionBaseBuilder
                 }
                 case "vertx.sql.pool.min-size":
                 case "hibernate.vertx.pool.min-size":
-                case "hibernate.hikari.minimumIdle":
-                {
+                case "hibernate.hikari.minimumIdle": {
                     try {
                         cbi.setMinPoolSize(Integer.parseInt(value));
                     } catch (NumberFormatException e) {
@@ -116,8 +103,7 @@ public class VertxSqlClientConnectionBaseBuilder
                 }
                 case "vertx.sql.pool.idle-timeout":
                 case "hibernate.vertx.pool.idle-timeout":
-                case "hibernate.hikari.idleTimeout":
-                {
+                case "hibernate.hikari.idleTimeout": {
                     try {
                         // Convert from milliseconds to seconds if needed
                         int timeout = Integer.parseInt(value);
@@ -132,8 +118,7 @@ public class VertxSqlClientConnectionBaseBuilder
                 }
                 case "vertx.sql.pool.max-lifetime":
                 case "hibernate.vertx.pool.max-lifetime":
-                case "hibernate.hikari.maxLifetime":
-                {
+                case "hibernate.hikari.maxLifetime": {
                     try {
                         // Convert from milliseconds to seconds if needed
                         int lifetime = Integer.parseInt(value);
@@ -148,8 +133,7 @@ public class VertxSqlClientConnectionBaseBuilder
                 }
                 case "vertx.sql.pool.connection-timeout":
                 case "hibernate.vertx.pool.connection-timeout":
-                case "hibernate.hikari.connectionTimeout":
-                {
+                case "hibernate.hikari.connectionTimeout": {
                     try {
                         // Convert from milliseconds to seconds if needed
                         int timeout = Integer.parseInt(value);
@@ -166,8 +150,7 @@ public class VertxSqlClientConnectionBaseBuilder
                 // Transaction properties
                 case "vertx.sql.transaction-isolation":
                 case "hibernate.vertx.transaction-isolation":
-                case "hibernate.connection.isolation":
-                {
+                case "hibernate.connection.isolation": {
                     cbi.setTransactionIsolation(value);
                     break;
                 }
@@ -175,20 +158,18 @@ public class VertxSqlClientConnectionBaseBuilder
                 // Connection testing
                 case "vertx.sql.test-query":
                 case "hibernate.vertx.test-query":
-                case "hibernate.hikari.connectionTestQuery":
-                {
+                case "hibernate.hikari.connectionTestQuery": {
                     cbi.setTestQuery(value);
                     break;
                 }
 
                 // Add any other properties to customProperties
-                default:
-                {
+                default: {
                     // Add Vertx-specific properties to customProperties
                     if (prop.startsWith("vertx.sql.") || prop.startsWith("hibernate.vertx.")) {
-                        String key = prop.startsWith("vertx.sql.") ? 
-                                    prop.substring("vertx.sql.".length()) : 
-                                    prop.substring("hibernate.vertx.".length());
+                        String key = prop.startsWith("vertx.sql.")
+                                ? prop.substring("vertx.sql.".length())
+                                : prop.substring("hibernate.vertx.".length());
                         cbi.getCustomProperties().put(key, value);
                     }
                     break;
@@ -241,7 +222,8 @@ public class VertxSqlClientConnectionBaseBuilder
 
         // Finally check the URL
         if (cbi.getUrl() != null) {
-            return ConnectionBaseInfoFactory.createConnectionBaseInfoFromJdbcUrl(cbi.getUrl()).getDriver();
+            return ConnectionBaseInfoFactory.createConnectionBaseInfoFromJdbcUrl(cbi.getUrl())
+                    .getDriver();
         }
 
         // If we can't determine the database type, return null
@@ -357,7 +339,7 @@ public class VertxSqlClientConnectionBaseBuilder
      * - jdbc:postgresql://localhost:5432/mydatabase
      * - jdbc:mysql://localhost:3306/mydatabase
      * - jdbc:sqlserver://localhost:1433;databaseName=mydatabase
-     * 
+     *
      * @param jdbcUrl The JDBC URL to parse
      * @param cbi The ConnectionBaseInfo to populate
      */
@@ -386,8 +368,9 @@ public class VertxSqlClientConnectionBaseBuilder
             // Extract host and port
             int slashIndex = url.indexOf('/');
             int semicolonIndex = url.indexOf(';');
-            int endIndex = (slashIndex > 0 && (semicolonIndex < 0 || slashIndex < semicolonIndex)) ? 
-                          slashIndex : semicolonIndex;
+            int endIndex = (slashIndex > 0 && (semicolonIndex < 0 || slashIndex < semicolonIndex))
+                    ? slashIndex
+                    : semicolonIndex;
 
             if (endIndex < 0) {
                 endIndex = url.length();
@@ -445,8 +428,7 @@ public class VertxSqlClientConnectionBaseBuilder
     }
 
     @Override
-    public Integer sortOrder()
-    {
+    public Integer sortOrder() {
         return Integer.MAX_VALUE - 500;
     }
 }

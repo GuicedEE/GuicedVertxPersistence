@@ -26,8 +26,7 @@ import java.util.Set;
  * and Vert.x SQL clients based on discovered configuration and modules.
  */
 @Log4j2
-public class VertxPersistenceModule extends AbstractModule implements IGuiceModule<VertxPersistenceModule>
-{
+public class VertxPersistenceModule extends AbstractModule implements IGuiceModule<VertxPersistenceModule> {
     @Getter
     private static final Map<ConnectionBaseInfo, JtaPersistModule> connectionModules = new HashMap<>();
 
@@ -63,8 +62,7 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
      * the default and named EntityManager instances.
      */
     @Override
-    protected void configure()
-    {
+    protected void configure() {
         // Find all concrete classes that extend DatabaseModule and package-level EntityManager annotations
         Set<String> processedEntityManagers = new HashSet<>();
         Map<String, ConnectionBaseInfo> localConnectionInfoMap = new HashMap<>();
@@ -73,33 +71,29 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
 
         // Now process all the ConnectionBaseInfo objects from the connectionModules map
         log.debug("📋 Processing ConnectionBaseInfo objects from connectionModules map");
-        for (Map.Entry<ConnectionBaseInfo, JtaPersistModule> entry : connectionModules.entrySet())
-        {
+        for (Map.Entry<ConnectionBaseInfo, JtaPersistModule> entry : connectionModules.entrySet()) {
             ConnectionBaseInfo connectionInfo = entry.getKey();
             JtaPersistModule module = entry.getValue();
             String emName = connectionInfo.getPersistenceUnitName();
 
             // Check if this entity manager name is already in use by a different module
-            if (packageNamesByEntityManager.containsKey(emName))
-            {
+            if (packageNamesByEntityManager.containsKey(emName)) {
                 String existingPackage = packageNamesByEntityManager.get(emName);
                 String currentPackage = module.getClass().getPackage().getName();
 
                 // If the package is different, it's a duplicate
-                if (!existingPackage.equals(currentPackage))
-                {
-                    throw new IllegalStateException("Duplicate EntityManager annotation value '" + emName +
-                            "' found in package '" + currentPackage + "'. Already defined in package '" + existingPackage + "'.");
+                if (!existingPackage.equals(currentPackage)) {
+                    throw new IllegalStateException(
+                            "Duplicate EntityManager annotation value '" + emName + "' found in package '"
+                                    + currentPackage + "'. Already defined in package '" + existingPackage + "'.");
                 }
-            }
-            else
-            {
+            } else {
                 // Store the package name for this entity manager
-                packageNamesByEntityManager.put(emName, module.getClass().getPackage().getName());
+                packageNamesByEntityManager.put(
+                        emName, module.getClass().getPackage().getName());
             }
 
-            if (!processedEntityManagers.contains(emName))
-            {
+            if (!processedEntityManagers.contains(emName)) {
                 processedEntityManagers.add(emName);
                 localConnectionInfoMap.put(emName, connectionInfo);
 
@@ -107,8 +101,7 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
                 install(module);
 
                 // If this is the first module or it's marked as default, use it as the default
-                if (defaultConnectionInfo == null || connectionInfo.isDefaultConnection())
-                {
+                if (defaultConnectionInfo == null || connectionInfo.isDefaultConnection()) {
                     defaultConnectionInfo = connectionInfo;
                     defaultModule = module;
                 }
@@ -117,42 +110,38 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
 
         // Process package-level annotations for EntityManager
         log.debug("📋 Processing package-level EntityManager annotations");
-        for (var entry : discoverPackageEntityManagers().entrySet())
-        {
+        for (var entry : discoverPackageEntityManagers().entrySet()) {
             EntityManager emAnno = entry.getValue();
             String emName = com.guicedee.client.Environment.resolveAnnotationValue(emAnno.value());
             log.info("🔍 Found package-level EntityManager annotation: {} with value: {}", entry.getKey(), emName);
 
             // Check if this entity manager name is already in use
-            if (!entityManagerAnnotations.containsKey(emName))
-            {
-                throw new IllegalStateException("No Database Module EntityManager annotation value '" + emName +
-                        "' found in package info'" + entry.getKey() + "'. Please define a database module with the EntityManager annotation.");
+            if (!entityManagerAnnotations.containsKey(emName)) {
+                throw new IllegalStateException("No Database Module EntityManager annotation value '" + emName
+                        + "' found in package info'" + entry.getKey()
+                        + "'. Please define a database module with the EntityManager annotation.");
             }
             entityManagerAnnotations.put(emName, emAnno);
             packageNamesByEntityManager.put(emName, entry.getKey());
         }
 
         // If no EntityManager annotations or DatabaseModules were found, use the default package
-        if (processedEntityManagers.isEmpty())
-        {
-            throw new IllegalStateException("No EntityManager annotations or DatabaseModules found, using default package");
+        if (processedEntityManagers.isEmpty()) {
+            throw new IllegalStateException(
+                    "No EntityManager annotations or DatabaseModules found, using default package");
         }
 
         // Ensure we have a default entity manager
-        if (defaultConnectionInfo == null && !processedEntityManagers.isEmpty())
-        {
+        if (defaultConnectionInfo == null && !processedEntityManagers.isEmpty()) {
             // Use the first one as default if none was marked as default
             String firstEmName = processedEntityManagers.iterator().next();
 
             // Check if we already have a ConnectionBaseInfo for this entity manager
             ConnectionBaseInfo connectionInfo = localConnectionInfoMap.get(firstEmName);
-            if (connectionInfo == null)
-            {
+            if (connectionInfo == null) {
                 // If not, check if it exists in the static map
                 connectionInfo = getConnectionInfoByEntityManager(firstEmName);
-                if (connectionInfo == null)
-                {
+                if (connectionInfo == null) {
                     // If still not found, create a new one
                     connectionInfo = createConnectionInfo(firstEmName);
                 }
@@ -161,32 +150,26 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
 
             // Get the EntityManager annotation for this entity manager
             EntityManager emAnno = entityManagerAnnotations.get(firstEmName);
-            if (emAnno == null)
-            {
+            if (emAnno == null) {
                 // If no EntityManager annotation exists, create a default one
-                emAnno = new EntityManager()
-                {
+                emAnno = new EntityManager() {
                     @Override
-                    public Class<? extends Annotation> annotationType()
-                    {
+                    public Class<? extends Annotation> annotationType() {
                         return EntityManager.class;
                     }
 
                     @Override
-                    public String value()
-                    {
+                    public String value() {
                         return firstEmName;
                     }
 
                     @Override
-                    public boolean allClasses()
-                    {
+                    public boolean allClasses() {
                         return true;
                     }
 
                     @Override
-                    public boolean defaultEm()
-                    {
+                    public boolean defaultEm() {
                         return true;
                     }
                 };
@@ -200,29 +183,31 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
         }
 
         // Bind the default EntityManager for @Inject @EntityManager EntityManager
-        if (defaultModule != null)
-        {
+        if (defaultModule != null) {
             defaultConnectionInfo.setDefaultConnection(true);
             bind(jakarta.persistence.EntityManager.class)
-                    .to(Key.get(jakarta.persistence.EntityManager.class, Names.named(defaultConnectionInfo.getPersistenceUnitName())));
+                    .to(Key.get(
+                            jakarta.persistence.EntityManager.class,
+                            Names.named(defaultConnectionInfo.getPersistenceUnitName())));
 
             // Bind the default UnitOfWork for @Inject @EntityManager UnitOfWork
             /*bind(UnitOfWork.class)
-                    .to(Key.get(UnitOfWork.class, Names.named(defaultConnectionInfo.getPersistenceUnitName())));*/
+            .to(Key.get(UnitOfWork.class, Names.named(defaultConnectionInfo.getPersistenceUnitName())));*/
         }
         bind(jakarta.persistence.EntityManager.class)
                 .annotatedWith(EntityManager.class)
-                .to(Key.get(jakarta.persistence.EntityManager.class, Names.named(defaultConnectionInfo.getPersistenceUnitName())));
+                .to(Key.get(
+                        jakarta.persistence.EntityManager.class,
+                        Names.named(defaultConnectionInfo.getPersistenceUnitName())));
 
         // Bind the default UnitOfWork for @Inject @EntityManager UnitOfWork
-/*        bind(UnitOfWork.class)
-                .annotatedWith(EntityManager.class)
-                .to(Key.get(UnitOfWork.class, Names.named(defaultConnectionInfo.getPersistenceUnitName())));*/
+        /*        bind(UnitOfWork.class)
+        .annotatedWith(EntityManager.class)
+        .to(Key.get(UnitOfWork.class, Names.named(defaultConnectionInfo.getPersistenceUnitName())));*/
     }
 
     /** Registered package metadata takes precedence over the convenience scan. */
-    protected static Map<String, EntityManager> discoverPackageEntityManagers()
-    {
+    protected static Map<String, EntityManager> discoverPackageEntityManagers() {
         Map<String, EntityManager> result = new java.util.LinkedHashMap<>();
         for (Package pkg : Discovery.registeredPackages()) {
             EntityManager annotation = pkg.getDeclaredAnnotation(EntityManager.class);
@@ -233,9 +218,18 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
                 AnnotationInfo info = pkg.getDirectAnnotationInfo(EntityManager.class.getName());
                 if (info != null && !result.containsKey(pkg.getName())) {
                     result.put(pkg.getName(), new EntityManager() {
-                        public Class<? extends Annotation> annotationType() { return EntityManager.class; }
-                        public String value() { return getAnnotationValue(info); }
-                        public boolean defaultEm() { return getAnnotationDefaultEm(info); }
+                        public Class<? extends Annotation> annotationType() {
+                            return EntityManager.class;
+                        }
+
+                        public String value() {
+                            return getAnnotationValue(info);
+                        }
+
+                        public boolean defaultEm() {
+                            return getAnnotationDefaultEm(info);
+                        }
+
                         public boolean allClasses() {
                             Object value = info.getParameterValues().getValue("allClasses");
                             return value == null || Boolean.parseBoolean(value.toString());
@@ -247,8 +241,7 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
         return java.util.Collections.unmodifiableMap(result);
     }
 
-    private static String getAnnotationValue(AnnotationInfo annotationInfo)
-    {
+    private static String getAnnotationValue(AnnotationInfo annotationInfo) {
         Object value = annotationInfo.getParameterValues().getValue("value");
         return value != null ? value.toString() : DEFAULT_PACKAGE;
     }
@@ -259,8 +252,7 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
      * @param annotationInfo the package annotation info
      * @return true when defaultEm is set or missing, false otherwise
      */
-    private static boolean getAnnotationDefaultEm(AnnotationInfo annotationInfo)
-    {
+    private static boolean getAnnotationDefaultEm(AnnotationInfo annotationInfo) {
         Object defaultEm = annotationInfo.getParameterValues().getValue("defaultEm");
         return defaultEm != null ? Boolean.parseBoolean(defaultEm.toString()) : true;
     }
@@ -275,22 +267,18 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
      * @return The ConnectionBaseInfo for the specified persistence unit
      * @throws IllegalStateException if no ConnectionBaseInfo exists for the given persistence unit name
      */
-    private ConnectionBaseInfo createConnectionInfo(String persistenceUnitName)
-    {
+    private ConnectionBaseInfo createConnectionInfo(String persistenceUnitName) {
         // Check if we already have a ConnectionBaseInfo for this persistence unit
         ConnectionBaseInfo connectionInfo = getConnectionInfoByEntityManager(persistenceUnitName);
-        if (connectionInfo == null)
-        {
-            throw new IllegalStateException("No ConnectionBaseInfo found for persistence unit: " + persistenceUnitName +
-                    ". ConnectionBaseInfo should be created during module configuration.");
+        if (connectionInfo == null) {
+            throw new IllegalStateException("No ConnectionBaseInfo found for persistence unit: " + persistenceUnitName
+                    + ". ConnectionBaseInfo should be created during module configuration.");
         }
 
         // Ensure SqlClient is populated in the map if not already
-        if (!sqlClientMap.containsKey(persistenceUnitName))
-        {
+        if (!sqlClientMap.containsKey(persistenceUnitName)) {
             SqlClient sqlClient = connectionInfo.toPooledDatasource();
-            if (sqlClient != null)
-            {
+            if (sqlClient != null) {
                 sqlClientMap.put(persistenceUnitName, sqlClient);
             }
         }
@@ -305,12 +293,8 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
      * @param emAnno         The EntityManager annotation to use
      * @return The created JtaPersistModule
      */
-    private JtaPersistModule createAndBindModule(ConnectionBaseInfo connectionInfo, EntityManager emAnno)
-    {
-        JtaPersistModule module = new JtaPersistModule(
-                connectionInfo.getPersistenceUnitName(),
-                connectionInfo,
-                emAnno);
+    private JtaPersistModule createAndBindModule(ConnectionBaseInfo connectionInfo, EntityManager emAnno) {
+        JtaPersistModule module = new JtaPersistModule(connectionInfo.getPersistenceUnitName(), connectionInfo, emAnno);
 
         install(module);
         connectionModules.put(connectionInfo, module);
@@ -326,37 +310,30 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
      * @param connectionInfo The ConnectionBaseInfo to use
      * @return The created JtaPersistModule
      */
-    private JtaPersistModule createAndBindModule(ConnectionBaseInfo connectionInfo)
-    {
+    private JtaPersistModule createAndBindModule(ConnectionBaseInfo connectionInfo) {
         String persistenceUnitName = connectionInfo.getPersistenceUnitName();
         EntityManager emAnno = entityManagerAnnotations.get(persistenceUnitName);
 
-        if (emAnno == null)
-        {
+        if (emAnno == null) {
             // Create a default EntityManager annotation
-            emAnno = new EntityManager()
-            {
+            emAnno = new EntityManager() {
                 @Override
-                public Class<? extends Annotation> annotationType()
-                {
+                public Class<? extends Annotation> annotationType() {
                     return EntityManager.class;
                 }
 
                 @Override
-                public String value()
-                {
+                public String value() {
                     return persistenceUnitName;
                 }
 
                 @Override
-                public boolean allClasses()
-                {
+                public boolean allClasses() {
                     return true;
                 }
 
                 @Override
-                public boolean defaultEm()
-                {
+                public boolean defaultEm() {
                     return persistenceUnitName.equals(DEFAULT_PACKAGE);
                 }
             };
@@ -375,17 +352,13 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
      * @param entityManagerName The name of the entity manager to look up (value from the @EntityManager annotation)
      * @return The ConnectionBaseInfo for the specified entity manager, or null if not found
      */
-    public static ConnectionBaseInfo getConnectionInfoByEntityManager(String entityManagerName)
-    {
-        if (entityManagerName == null)
-        {
+    public static ConnectionBaseInfo getConnectionInfoByEntityManager(String entityManagerName) {
+        if (entityManagerName == null) {
             entityManagerName = DEFAULT_PACKAGE;
         }
 
-        for (ConnectionBaseInfo connectionInfo : connectionModules.keySet())
-        {
-            if (entityManagerName.equals(connectionInfo.getPersistenceUnitName()))
-            {
+        for (ConnectionBaseInfo connectionInfo : connectionModules.keySet()) {
+            if (entityManagerName.equals(connectionInfo.getPersistenceUnitName())) {
                 return connectionInfo;
             }
         }
@@ -399,8 +372,7 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
      *
      * @return The default ConnectionBaseInfo, or null if not found
      */
-    public static ConnectionBaseInfo getDefaultConnectionInfo()
-    {
+    public static ConnectionBaseInfo getDefaultConnectionInfo() {
         return getConnectionInfoByEntityManager(DEFAULT_PACKAGE);
     }
 
@@ -411,11 +383,9 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
      * @param entityManagerName The name of the entity manager to look up (value from the @EntityManager annotation)
      * @return The JtaPersistModule for the specified entity manager, or null if not found
      */
-    public static JtaPersistModule getPersistModuleByEntityManager(String entityManagerName)
-    {
+    public static JtaPersistModule getPersistModuleByEntityManager(String entityManagerName) {
         ConnectionBaseInfo connectionInfo = getConnectionInfoByEntityManager(entityManagerName);
-        if (connectionInfo != null)
-        {
+        if (connectionInfo != null) {
             return connectionModules.get(connectionInfo);
         }
         return null;
@@ -427,8 +397,7 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
      *
      * @return The default JtaPersistModule, or null if not found
      */
-    public static JtaPersistModule getDefaultPersistModule()
-    {
+    public static JtaPersistModule getDefaultPersistModule() {
         return getPersistModuleByEntityManager(DEFAULT_PACKAGE);
     }
 
@@ -439,10 +408,8 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
      * @param entityManagerName The name of the entity manager to look up (value from the @EntityManager annotation)
      * @return The SqlClient for the specified entity manager, or null if not found
      */
-    public static synchronized SqlClient getSqlClientByEntityManager(String entityManagerName)
-    {
-        if (entityManagerName == null)
-        {
+    public static synchronized SqlClient getSqlClientByEntityManager(String entityManagerName) {
+        if (entityManagerName == null) {
             entityManagerName = DEFAULT_PACKAGE;
         }
 
@@ -464,14 +431,12 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
      *
      * @return The default SqlClient, or null if not found
      */
-    public static SqlClient getDefaultSqlClient()
-    {
+    public static SqlClient getDefaultSqlClient() {
         return getSqlClientByEntityManager(DEFAULT_PACKAGE);
     }
 
     @Override
-    public Integer sortOrder()
-    {
+    public Integer sortOrder() {
         return Integer.MAX_VALUE - 250;
     }
 }

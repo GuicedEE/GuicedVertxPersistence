@@ -70,8 +70,7 @@ public class DB2ReactiveTest {
         System.setProperty("db2.user", DB2_USER);
         System.setProperty("db2.password", DB2_PASSWORD);
 
-        log.info("DB2 container started at {}:{}", db2Container.getHost(),
-                db2Container.getMappedPort(50000));
+        log.info("DB2 container started at {}:{}", db2Container.getHost(), db2Container.getMappedPort(50000));
     }
 
     @Test
@@ -82,23 +81,25 @@ public class DB2ReactiveTest {
         try {
             // Get the PersistService from Guice
             log.info("Attempting to get PersistService from Guice");
-            JtaPersistService ps = (JtaPersistService) IGuiceContext.get(
-                    Key.get(PersistService.class, Names.named("testDB2Reactive")));
+            JtaPersistService ps = (JtaPersistService)
+                    IGuiceContext.get(Key.get(PersistService.class, Names.named("testDB2Reactive")));
             assertNotNull(ps, "PersistService should not be null");
             ps.start();
 
             // Get the SessionFactory from Guice
             log.info("Attempting to get SessionFactory from Guice");
-            Mutiny.SessionFactory sessionFactory = IGuiceContext.get(
-                    Key.get(Mutiny.SessionFactory.class, Names.named("testDB2Reactive")));
+            Mutiny.SessionFactory sessionFactory =
+                    IGuiceContext.get(Key.get(Mutiny.SessionFactory.class, Names.named("testDB2Reactive")));
             assertNotNull(sessionFactory, "SessionFactory should not be null");
             log.info("✅ Successfully got SessionFactory from Guice");
 
             // Test opening a session and executing a native query on the Vert.x context
             VertXPreStartup.getVertx().runOnContext(handle -> {
                 log.info("Testing session open...");
-                sessionFactory.openSession()
-                        .onItemOrFailure().invoke((session, error) -> {
+                sessionFactory
+                        .openSession()
+                        .onItemOrFailure()
+                        .invoke((session, error) -> {
                             if (error != null) {
                                 fail("Error occurred while opening a session", error);
                             } else {
@@ -106,21 +107,28 @@ public class DB2ReactiveTest {
                             }
                             session.close();
                         })
-                        .onFailure().invoke(error -> fail("Error occurred while opening a session", error))
-                        .await().atMost(Duration.of(30, ChronoUnit.SECONDS));
+                        .onFailure()
+                        .invoke(error -> fail("Error occurred while opening a session", error))
+                        .await()
+                        .atMost(Duration.of(30, ChronoUnit.SECONDS));
 
                 log.info("Testing withSession + native query...");
-                sessionFactory.withSession(session -> {
+                sessionFactory
+                        .withSession(session -> {
                             log.info("Inside withSession");
                             return session.createNativeQuery("VALUES 1")
                                     .getResultList()
-                                    .onItem().invoke(result -> {
+                                    .onItem()
+                                    .invoke(result -> {
                                         assertNotNull(result, "Query result should not be null");
                                         assertFalse(result.isEmpty(), "Query result should not be empty");
                                         log.info("✅ Native query result: {}", result);
                                     });
-                        }).onFailure().invoke(error -> fail("Error occurred while executing query", error))
-                        .await().atMost(Duration.of(30, ChronoUnit.SECONDS));
+                        })
+                        .onFailure()
+                        .invoke(error -> fail("Error occurred while executing query", error))
+                        .await()
+                        .atMost(Duration.of(30, ChronoUnit.SECONDS));
 
                 log.info("✅ All DB2 reactive tests passed");
             });
@@ -131,5 +139,3 @@ public class DB2ReactiveTest {
         }
     }
 }
-
-
