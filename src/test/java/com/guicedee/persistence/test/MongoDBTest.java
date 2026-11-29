@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Integration test for MongoDB support using Testcontainers.
  * <p>
  * Starts a MongoDB container, configures the {@link TestMongoModule} via system properties,
- * boots the GuicedEE context, and verifies that:
+ * boots the Guiced context, and verifies that:
  * <ol>
  *   <li>A {@link MongoClient} is properly bound and injectable</li>
  *   <li>Documents can be saved and retrieved</li>

@@ -1,4 +1,4 @@
-# GuicedEE Persistence
+# Guiced Persistence
 
 Persistence supports explicit model discovery without ClassGraph through `IGuiceDiscovery`. See [SPI registration, XML mappings and persistence-unit boundaries](SPI_DISCOVERY.md).
 
@@ -10,7 +10,7 @@ Persistence supports explicit model discovery without ClassGraph through `IGuice
 ![Guice 7](https://img.shields.io/badge/Guice-7%2B-green)
 ![Vert.X 5](https://img.shields.io/badge/Vert.x-5%2B-green)
 
-Reactive **JPA persistence** for [GuicedEE](https://github.com/GuicedEE) applications using **Hibernate Reactive 4**, **Hibernate ORM 7** and **Vert.x 5**.
+Reactive **JPA persistence** for [Guiced](https://github.com/GuicedEE) applications using **Hibernate Reactive 4**, **Hibernate ORM 7** and **Vert.x 5**.
 Extend `DatabaseModule`, point it at a `persistence.xml` unit, and the module wires a `Mutiny.SessionFactory` into Guice — fully reactive, annotation-driven, with built-in support for PostgreSQL, MySQL, SQL Server, Oracle, and DB2.
 
 Built on [Hibernate Reactive](https://hibernate.org/reactive/) · [Vert.x SQL Client](https://vertx.io/docs/vertx-sql-client/java/) · [Google Guice](https://github.com/google/guice) · [Mutiny](https://smallrye.io/smallrye-mutiny/) · JPMS module `com.guicedee.persistence` · Java 25+
@@ -567,7 +567,7 @@ flowchart LR
     com_guicedee_persistence --> org_hibernate_reactive["org.hibernate.reactive<br/>Hibernate Reactive — Mutiny.SessionFactory"]
     com_guicedee_persistence --> org_hibernate_orm_core["org.hibernate.orm.core<br/>Hibernate ORM — persistence.xml parsing, entity management"]
     com_guicedee_persistence --> com_guicedee_vertx["com.guicedee.vertx<br/>Vert.x lifecycle, VertXPreStartup"]
-    com_guicedee_persistence --> com_guicedee_guicedinjection["com.guicedee.guicedinjection<br/>GuicedEE — scanning, DI, lifecycle"]
+    com_guicedee_persistence --> com_guicedee_guicedinjection["com.guicedee.guicedinjection<br/>Guiced — scanning, DI, lifecycle"]
     com_guicedee_persistence --> com_guicedee_microprofile_config["com.guicedee.microprofile.config<br/>MicroProfile Config — @ConfigProperty injection, SmallRye Config"]
     com_guicedee_persistence --> io_vertx_sql_client["io.vertx.sql.client<br/>Vert.x SQL Client — pooled connections"]
     com_guicedee_persistence --> io_vertx_sql_client_pg["io.vertx.sql.client.pg<br/>Vert.x PostgreSQL client — optional"]

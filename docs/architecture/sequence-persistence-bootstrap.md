@@ -1,11 +1,11 @@
 # Sequence — Persistence Module Bootstrap
 
-This flow tracks how GuicedEE loads `DatabaseModule`, enriches persistence settings, and starts the underlying `Mutiny.SessionFactory` via `JtaPersistService`.
+This flow tracks how Guiced loads `DatabaseModule`, enriches persistence settings, and starts the underlying `Mutiny.SessionFactory` via `JtaPersistService`.
 
 ```mermaid
 sequenceDiagram
-    participant Dev as GuicedEE Developer
-    participant Guice as GuicedEE Injector
+    participant Dev as Guiced Developer
+    participant Guice as Guiced Injector
     participant DbModule as DatabaseModule
     participant EntityReader as IPropertiesEntityManagerReader
     participant ConnReader as IPropertiesConnectionInfoReader

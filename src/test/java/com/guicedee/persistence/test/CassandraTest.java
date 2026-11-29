@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Integration test for Cassandra support using Testcontainers.
  * <p>
  * Starts a Cassandra container, configures the {@link TestCassandraModule} via system properties,
- * boots the GuicedEE context, and verifies that:
+ * boots the Guiced context, and verifies that:
  * <ol>
  *   <li>A {@link CassandraClient} is properly bound and injectable</li>
  *   <li>CQL queries can be executed</li>

@@ -1,11 +1,11 @@
-# Integration & Trust Boundaries — GuicedEE Persistence
+# Integration & Trust Boundaries — Guiced Persistence
 
-This artifact captures the dependency map, trust boundaries, and threat considerations for `com.guicedee.persistence` as it bridges GuicedEE, Hibernate Reactive 7, Vert.x 5, and external databases.
+This artifact captures the dependency map, trust boundaries, and threat considerations for `com.guicedee.persistence` as it bridges Guiced, Hibernate Reactive 7, Vert.x 5, and external databases.
 
 ## Dependency / Integration Map
 ```mermaid
 flowchart TB
-    subgraph trusted["Trusted runtime (GuicedEE JVM)"]
+    subgraph trusted["Trusted runtime (Guiced JVM)"]
         DBModule[DatabaseModule subclasses]
         ConnReaders[IPropertiesConnectionInfoReader\n(ServiceLoader)]
         EntityReaders[IPropertiesEntityManagerReader\n(ServiceLoader)]

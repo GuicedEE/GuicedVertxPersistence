@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Integration test for Oracle reactive support using Testcontainers and Hibernate Reactive.
  * <p>
  * Starts an Oracle Free container, configures the {@link TestModuleOracleReactive} via system properties,
- * boots the GuicedEE context, and verifies that:
+ * boots the Guiced context, and verifies that:
  * <ol>
  *   <li>The {@link JtaPersistService} is properly bound and can be started</li>
  *   <li>A {@link Mutiny.SessionFactory} is properly bound and injectable</li>

@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Integration test for DB2 reactive support using Testcontainers and Hibernate Reactive.
  * <p>
  * Starts a DB2 container, configures the {@link TestModuleDB2Reactive} via system properties,
- * boots the GuicedEE context, and verifies that:
+ * boots the Guiced context, and verifies that:
  * <ol>
  *   <li>The {@link JtaPersistService} is properly bound and can be started</li>
  *   <li>A {@link Mutiny.SessionFactory} is properly bound and injectable</li>

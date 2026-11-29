@@ -4,13 +4,13 @@ The persistence library breaks down into configuration helpers, runtime bridges,
 
 ```mermaid
 C4Container
-    Container(persistence, "GuicedEE Persistence Library", "Java 25, Lombok, Log4j2", "Bootstraps persistence units, configures transactions, and exposes reactive session factories for GuicedEE modules.")
+    Container(persistence, "Guiced Persistence Library", "Java 25, Lombok, Log4j2", "Bootstraps persistence units, configures transactions, and exposes reactive session factories for Guiced modules.")
 
     ContainerDb(configLayer, "Configuration & Connection Info", "Java", "`ConnectionBaseInfo`, `CleanConnectionBaseInfo`, and property readers (`IPropertiesConnectionInfoReader`, `IPropertiesEntityManagerReader`) that shape JDBC/Hibernate properties before bootstrapping persistence units.")
     ContainerDb(runtimeLayer, "Persistence Runtime", "Guice modules + Hibernate", "`DatabaseModule`, `JtaPersistModule`, and `JtaPersistService` that read `persistence.xml`, apply binding hooks, and start/stop Hibernate entity manager factories.")
     ContainerDb(reactiveLayer, "Reactive Session Provider", "Mutiny + Vertx", "`MutinySessionFactoryProvider`, `VertxPersistenceModule`, and service contributors that unwrap `Mutiny.SessionFactory` and integrate with Vert.x services (e.g., `VertxServiceContributor`).")
 
-    System_Ext(guicedee, "GuicedEE Runtime", "Handles dependency injection and lifecycle hooks.")
+    System_Ext(guicedee, "Guiced Runtime", "Handles dependency injection and lifecycle hooks.")
     System_Ext(hibernate, "Hibernate Reactive 7", "Provides reactive `Mutiny.SessionFactory` backed by JDBC drivers.")
     System_Ext(vertx, "Vert.x 5 / Mutiny", "Event-loop + SQL client used by reactive connection builders.")
     System_Ext(config, "MicroProfile / Jakarta Config", "Property sources referenced by persistence descriptors.")

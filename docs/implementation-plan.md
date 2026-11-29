@@ -1,4 +1,4 @@
-# Implementation Plan — GuicedEE Vert.x Persistence (Stage 3)
+# Implementation Plan — Guiced Vert.x Persistence (Stage 3)
 
 This plan precedes implementation (Stage 4) and maps the remaining work for rules/guides and validation.
 

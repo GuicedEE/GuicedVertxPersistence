@@ -2,9 +2,9 @@
 
 Persistence and its Hibernate wrapper support `GUICEDEE_DISCOVERY_MODE=spi`. Register each `DatabaseModule` with `IGuiceModule`, using JPMS and `META-INF/services` for the supported launch paths. The persistence library starts and stops the services installed by Guice; applications do not repeat post-startup or pre-destroy registrations. Keep `META-INF/persistence.xml` and the reactive provider configuration. Environment placeholders are resolved by `SystemEnvironmentVariablesPropertiesReader` through the shared client `Environment` resolver.
 
-Hibernate's `ScannerFactory` already selects GuicedEE's `ClassGraphScanner`. In SPI
+Hibernate's `ScannerFactory` already selects Guiced's `ClassGraphScanner`. In SPI
 mode it uses explicit registrations and named resources directly; it does not start
-ClassGraph. Scan mode reuses the GuicedEE context's existing ClassGraph result.
+ClassGraph. Scan mode reuses the Guiced context's existing ClassGraph result.
 Persistence-unit roots and exclusion rules are checked before reflecting on a
 registered class, so unrelated units do not load its annotation dependencies.
 Module read edges are added only for matching unit roots that Hibernate cannot
@@ -27,7 +27,7 @@ public class PersistenceIndex implements IGuiceDiscovery<PersistenceIndex> {
 
 The four example classes represent an `@Entity`, `@Embeddable`, `@MappedSuperclass` and `@Converter`. Register the index with `provides com.guicedee.client.services.IGuiceDiscovery with my.app.PersistenceIndex;` and the corresponding classpath service file. Discovery reads class metadata without initializing entities. Each registered class also contributes its package; use `packages()` for additional `package-info` metadata. Open model packages to `com.google.guice`, `org.hibernate.orm.core`, `org.hibernate.reactive` and `net.bytebuddy` for entity construction and proxy access. The wrapper adds Hibernate read edges for modules belonging to the persistence unit; it does not replace these application `opens` declarations.
 
-The Hibernate adapter reads registered class bytes and named resources directly. It does not enumerate dependency archives or request a ClassGraph scan in SPI mode. Package-level Hibernate annotations and GuicedEE `@EntityManager` metadata are supported. Persistence-unit ownership still comes from `persistence.xml` and its root/companion archive URLs; global registrations do not make a class part of every unrelated unit.
+The Hibernate adapter reads registered class bytes and named resources directly. It does not enumerate dependency archives or request a ClassGraph scan in SPI mode. Package-level Hibernate annotations and Guiced `@EntityManager` metadata are supported. Persistence-unit ownership still comes from `persistence.xml` and its root/companion archive URLs; global registrations do not make a class part of every unrelated unit.
 
 The unit's `exclude-unlisted-classes` and root/non-root discovery settings still apply. An SPI registration does not override a unit's exclusion of unlisted classes. When exclusions are enabled, list the managed classes in that unit's XML. Explicit `<class>` entries work without repeating those classes in the discovery SPI. XML-only models work through `<mapping-file>` entries.
 

@@ -7,7 +7,7 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Runs against the installed GuicedEE Hibernate wrapper, including its shaded replacements. */
+/** Runs against the installed Guiced Hibernate wrapper, including its shaded replacements. */
 class HibernateXmlMappingTest {
     public static class LegacyEntity {
         private Long id;

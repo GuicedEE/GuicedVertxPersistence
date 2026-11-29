@@ -5,7 +5,7 @@ Once the persistence module is bootstrapped, application services request a `Mut
 ```mermaid
 sequenceDiagram
     participant App as Application Service
-    participant Guice as GuicedEE Injector
+    participant Guice as Guiced Injector
     participant MutinyProvider as MutinySessionFactoryProvider
     participant PersistSvc as JtaPersistService
     participant EMFactory as EntityManagerFactory
