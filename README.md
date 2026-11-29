@@ -28,7 +28,7 @@ Built on [Hibernate Reactive](https://hibernate.org/reactive/) · [Vert.x SQL Cl
 <summary>Gradle (Kotlin DSL)</summary>
 
 ```kotlin
-implementation("guiced.net:persistence:2.6.0")
+implementation("guiced.net:persistence:2.7.0-SNAPSHOT")
 ```
 </details>
 
