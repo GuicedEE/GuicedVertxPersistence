@@ -11,7 +11,7 @@ import io.vertx.sqlclient.PoolOptions;
 import io.vertx.sqlclient.Pool;
 import io.vertx.sqlclient.SqlClient;
 import lombok.extern.log4j.Log4j2;
-import org.hibernate.reactive.pool.impl.SqlClientPool;
+import org.hibernate.reactive.pool.internal.SqlClientPool;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;

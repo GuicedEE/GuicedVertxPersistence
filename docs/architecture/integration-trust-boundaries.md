@@ -1,6 +1,6 @@
 # Integration & Trust Boundaries — Guiced Persistence
 
-This artifact captures the dependency map, trust boundaries, and threat considerations for `com.guicedee.persistence` as it bridges Guiced, Hibernate Reactive 7, Vert.x 5, and external databases.
+This artifact captures the dependency map, trust boundaries, and threat considerations for `com.guicedee.persistence` as it bridges Guiced, Hibernate Reactive 5.1, Vert.x 5, and external databases.
 
 ## Dependency / Integration Map
 ```mermaid
@@ -21,7 +21,7 @@ flowchart TB
 
     subgraph reactive["Reactive boundary"]
         Vertx[Vert.x 5 + Mutiny]
-        Hibernate[Hibernate Reactive 7]
+        Hibernate[Hibernate Reactive 5.1]
     end
 
     subgraph data["Data stores (untrusted)"]

@@ -1,22 +1,13 @@
 package com.guicedee.persistence.implementations;
 
-import org.hibernate.bytecode.enhance.spi.EnhancementContext;
-import org.hibernate.bytecode.enhance.spi.Enhancer;
+import org.hibernate.bytecode.enhance.spi.EnhancementEnvironment;
+import org.hibernate.bytecode.enhance.spi.EnhancementModel;
+import org.hibernate.bytecode.enhance.spi.EnhancementSession;
 import org.hibernate.bytecode.spi.BytecodeProvider;
 import org.hibernate.bytecode.spi.ProxyFactoryFactory;
-import org.hibernate.bytecode.spi.ReflectionOptimizer;
-import org.hibernate.engine.spi.PersistentAttributeInterceptable;
-import org.hibernate.property.access.spi.PropertyAccess;
-import java.util.Map;
 import java.util.function.Supplier;
 
-/**
- * Enhanced entities already have attribute interceptors. Use Hibernate's standard
- * property access for them instead of generating another pair of accessor classes.
- * Runtime proxies, enhancement, embeddables and unenhanced classes retain the upstream
- * provider. Its creation is deferred until one of those operations actually needs it.
- */
-@SuppressWarnings({"removal", "rawtypes"})
+/** Defers the default provider until Hibernate needs runtime proxies or enhancement. */
 public final class EnhancedEntityBytecodeProvider implements BytecodeProvider {
     private final Supplier<BytecodeProvider> factory;
     private volatile BytecodeProvider delegate;
@@ -37,27 +28,13 @@ public final class EnhancedEntityBytecodeProvider implements BytecodeProvider {
     }
 
     @Override
-    public ReflectionOptimizer getReflectionOptimizer(Class type, String[] getters, String[] setters, Class[] types) {
-        return PersistentAttributeInterceptable.class.isAssignableFrom(type)
-                ? null
-                : delegate().getReflectionOptimizer(type, getters, setters, types);
-    }
-
-    @Override
-    public ReflectionOptimizer getReflectionOptimizer(Class<?> type, Map<String, PropertyAccess> access) {
-        return PersistentAttributeInterceptable.class.isAssignableFrom(type)
-                ? null
-                : delegate().getReflectionOptimizer(type, access);
-    }
-
-    @Override
     public ProxyFactoryFactory getProxyFactoryFactory() {
         return delegate().getProxyFactoryFactory();
     }
 
     @Override
-    public Enhancer getEnhancer(EnhancementContext context) {
-        return delegate().getEnhancer(context);
+    public EnhancementSession createEnhancementSession(EnhancementModel model, EnhancementEnvironment environment) {
+        return delegate().createEnhancementSession(model, environment);
     }
 
     @Override

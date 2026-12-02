@@ -1,13 +1,13 @@
 # C4 Level 1 — System Context
 
-The Guiced Persistence library (`com.guicedee.persistence`) is a lightweight, Guice-friendly bridge that binds persistence units defined in `persistence.xml` to Hibernate Reactive 7, Mutiny, and Vert.x 5. The diagram below captures the system boundary and the primary actors/tech stacks we depend on.
+The Guiced Persistence library (`com.guicedee.persistence`) is a lightweight, Guice-friendly bridge that binds persistence units defined in `persistence.xml` to Hibernate Reactive 5.1, Mutiny, and Vert.x 5. The diagram below captures the system boundary and the primary actors/tech stacks we depend on.
 
 ```mermaid
 C4Context
     Person(dev, "Guiced Library Author", "Defines persistence modules, configures persistence units, and consumes reactive session factories.")
     System_Boundary(persistence, "Guiced Persistence Library (com.guicedee.persistence)") {
         System_Ext(guicedee, "Guiced Injection + Lifecycle", "Boots modules, runs post-startup/pre-destroy hooks, and wires IGuiceModule implementations.")
-        System_Ext(hibernate, "Hibernate Reactive 7", "Creates `Mutiny.SessionFactory` instances backed by asynchronous drivers.")
+        System_Ext(hibernate, "Hibernate Reactive 5.1", "Creates `Mutiny.SessionFactory` instances backed by asynchronous drivers.")
         System_Ext(vertx, "Vert.x 5 + Mutiny", "Provides the event-loop, reactive SQL client, and Vert.x persistence modules for reactive execution.")
         System_Ext(config, "MicroProfile/Jakarta Config & Environment", "Supplies property sources referenced from `persistence.xml`, environment variables, and custom readers.")
         System_Ext(rdbms, "External RDBMS (PostgreSQL, MySQL, Oracle, DB2, SQL Server)", "Hosts the physical databases the persistence units target.")

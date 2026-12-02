@@ -559,8 +559,8 @@ public class HibernateEntityManagerProperties
 
     @Override
     public boolean applicable(PersistenceUnitDescriptor persistenceUnit) {
-        return (persistenceUnit.getTransactionType() == null
-                || "RESOURCE_LOCAL".equals(persistenceUnit.getTransactionType().toString()));
+        var type = persistenceUnit.getPersistenceUnitTransactionType();
+        return type == null || type == jakarta.persistence.PersistenceUnitTransactionType.RESOURCE_LOCAL;
     }
 
     /**

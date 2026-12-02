@@ -26,7 +26,7 @@ import lombok.extern.log4j.Log4j2;
 import org.hibernate.reactive.mutiny.Mutiny;
 import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 import org.hibernate.reactive.provider.ReactivePersistenceProvider;
-import org.hibernate.reactive.provider.impl.ReactiveEntityManagerFactoryBuilder;
+import org.hibernate.reactive.provider.internal.ReactiveEntityManagerFactoryBuilder;
 import com.guicedee.persistence.implementations.PersistenceDiagnostics;
 
 import java.time.Duration;

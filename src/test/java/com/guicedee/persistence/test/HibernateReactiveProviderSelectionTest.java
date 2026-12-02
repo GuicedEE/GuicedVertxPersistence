@@ -5,7 +5,7 @@ import io.vertx.sqlclient.Pool;
 import java.util.Map;
 import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 import org.hibernate.reactive.provider.ReactivePersistenceProvider;
-import org.hibernate.reactive.provider.impl.ReactiveProviderChecker;
+import org.hibernate.reactive.provider.internal.ReactiveProviderChecker;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;

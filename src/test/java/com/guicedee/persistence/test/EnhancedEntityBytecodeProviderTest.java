@@ -2,9 +2,8 @@ package com.guicedee.persistence.test;
 
 import com.guicedee.persistence.implementations.EnhancedEntityBytecodeProvider;
 import org.hibernate.bytecode.spi.BytecodeProvider;
-import org.hibernate.bytecode.spi.ReflectionOptimizer;
-import org.hibernate.bytecode.enhance.spi.EnhancementContext;
-import org.hibernate.engine.spi.PersistentAttributeInterceptable;
+import org.hibernate.bytecode.enhance.spi.EnhancementEnvironment;
+import org.hibernate.bytecode.enhance.spi.EnhancementModel;
 import org.junit.jupiter.api.Test;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -20,17 +19,14 @@ import static org.mockito.Mockito.*;
 
 @SuppressWarnings("removal")
 class EnhancedEntityBytecodeProviderTest {
-    abstract static class Enhanced implements PersistentAttributeInterceptable {}
 
     @Test
-    void enhancedEntitiesUseStandardAccessWithoutInitializingOrResettingByteBuddy() {
+    void resetBeforeFirstUseDoesNotInitializeByteBuddy() {
         var count = new AtomicInteger();
         var provider = new EnhancedEntityBytecodeProvider(() -> {
             count.incrementAndGet();
             return mock(BytecodeProvider.class);
         });
-        assertNull(provider.getReflectionOptimizer(Enhanced.class, Map.of()));
-        assertNull(provider.getReflectionOptimizer(Enhanced.class, new String[0], new String[0], new Class[0]));
         provider.resetCaches();
         assertEquals(0, count.get());
     }
@@ -38,21 +34,19 @@ class EnhancedEntityBytecodeProviderTest {
     @Test
     void ordinaryClassesProxiesAndEnhancementKeepTheOriginalProvider() {
         var upstream = mock(BytecodeProvider.class);
-        var optimizer = mock(ReflectionOptimizer.class);
-        when(upstream.getReflectionOptimizer(String.class, Map.of())).thenReturn(optimizer);
         var count = new AtomicInteger();
         var provider = new EnhancedEntityBytecodeProvider(() -> {
             count.incrementAndGet();
             return upstream;
         });
-        assertSame(optimizer, provider.getReflectionOptimizer(String.class, Map.of()));
         provider.getProxyFactoryFactory();
-        var context = mock(EnhancementContext.class);
-        provider.getEnhancer(context);
+        var model = mock(EnhancementModel.class);
+        var environment = mock(EnhancementEnvironment.class);
+        provider.createEnhancementSession(model, environment);
         provider.resetCaches();
         assertEquals(1, count.get());
         verify(upstream).getProxyFactoryFactory();
-        verify(upstream).getEnhancer(context);
+        verify(upstream).createEnhancementSession(model, environment);
         verify(upstream).resetCaches();
     }
 

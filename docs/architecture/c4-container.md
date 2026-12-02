@@ -11,7 +11,7 @@ C4Container
     ContainerDb(reactiveLayer, "Reactive Session Provider", "Mutiny + Vertx", "`MutinySessionFactoryProvider`, `VertxPersistenceModule`, and service contributors that unwrap `Mutiny.SessionFactory` and integrate with Vert.x services (e.g., `VertxServiceContributor`).")
 
     System_Ext(guicedee, "Guiced Runtime", "Handles dependency injection and lifecycle hooks.")
-    System_Ext(hibernate, "Hibernate Reactive 7", "Provides reactive `Mutiny.SessionFactory` backed by JDBC drivers.")
+    System_Ext(hibernate, "Hibernate Reactive 5.1", "Provides reactive `Mutiny.SessionFactory` backed by JDBC drivers.")
     System_Ext(vertx, "Vert.x 5 / Mutiny", "Event-loop + SQL client used by reactive connection builders.")
     System_Ext(config, "MicroProfile / Jakarta Config", "Property sources referenced by persistence descriptors.")
     System_Ext(databases, "External RDBMS", "Postgres, MySQL, Oracle, DB2, SQL Server, etc.")
