@@ -129,6 +129,11 @@
             <artifactId>hibernate-core</artifactId>
         </dependency>
         <dependency>
+            <groupId>jakarta.persistence</groupId>
+            <artifactId>jakarta.persistence-api</artifactId>
+            <version>${jakarta.persistence.api.version}</version>
+        </dependency>
+        <dependency>
             <groupId>guiced.net</groupId>
             <artifactId>inject</artifactId>
         </dependency>
