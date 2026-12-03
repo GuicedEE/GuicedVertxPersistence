@@ -23,6 +23,7 @@ import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Persistence;
 import lombok.Getter;
 import lombok.extern.log4j.Log4j2;
+import org.hibernate.cfg.AccessorSettings;
 import org.hibernate.reactive.mutiny.Mutiny;
 import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 import org.hibernate.reactive.provider.ReactivePersistenceProvider;
@@ -140,6 +141,11 @@ public class JtaPersistService implements PersistService {
     protected EntityManagerFactory createFactory() {
         if (persistenceProperties == null) throw new IllegalStateException("Persistence properties are required");
         var properties = new java.util.HashMap<Object, Object>(persistenceProperties);
+        if ("runtime".equals(System.getProperty("org.graalvm.nativeimage.imagecode"))) {
+            // Hibernate's generated accessor strategy defines classes at runtime.
+            properties.putIfAbsent(AccessorSettings.ACCESSOR_STRATEGY,
+                    System.getProperty(AccessorSettings.ACCESSOR_STRATEGY, "reflection"));
+        }
         if (properties.containsKey("hibernate.vertx.pool")) {
             if (!(properties.get("hibernate.vertx.pool") instanceof io.vertx.sqlclient.Pool)
                     || properties.containsKey("hibernate.vertx.pool.class"))
