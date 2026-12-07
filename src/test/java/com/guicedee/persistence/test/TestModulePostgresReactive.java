@@ -1,6 +1,7 @@
 package com.guicedee.persistence.test;
 
 import com.guicedee.persistence.ConnectionBaseInfo;
+import com.guicedee.client.Environment;
 import com.guicedee.persistence.implementations.postgres.PostgresConnectionBaseInfo;
 import org.hibernate.jpa.boot.internal.ParsedPersistenceXmlDescriptor;
 import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
@@ -24,6 +25,8 @@ public class TestModulePostgresReactive extends TestModulePostgres {
                 (PostgresConnectionBaseInfo) super.getConnectionBaseInfo(unit, filteredProperties);
         // Set reactive to true to test the reactive functionality
         connectionInfo.setReactive(true);
+        connectionInfo.setUsername(Environment.getSystemPropertyOrEnvironment("postgres.user", connectionInfo.getUsername()));
+        connectionInfo.setPassword(Environment.getSystemPropertyOrEnvironment("postgres.password", connectionInfo.getPassword()));
         return connectionInfo;
     }
 
