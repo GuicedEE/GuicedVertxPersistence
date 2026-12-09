@@ -13,6 +13,14 @@ import java.util.Properties;
  * This module is used to test the reactive PostgreSQL integration with Vertx.
  */
 public class TestModulePostgresReactive extends TestModulePostgres {
+    /** Extra, non-string persistence properties a fixture wants for the next cycle (for example a caller pool). */
+    static volatile java.util.Map<Object, Object> extraPersistenceProperties = java.util.Map.of();
+
+    @Override
+    protected void configurePersistenceUnitProperties(PersistenceUnitDescriptor pu, Properties jdbcProperties) {
+        super.configurePersistenceUnitProperties(pu, jdbcProperties);
+        jdbcProperties.putAll(extraPersistenceProperties);
+    }
 
     @Override
     protected String getPersistenceUnitName() {

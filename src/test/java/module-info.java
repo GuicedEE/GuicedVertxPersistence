@@ -44,6 +44,7 @@ open module guiced.persistence.test {
     requires org.junit.jupiter.api;
     requires org.mockito;
     requires org.slf4j;
+    requires com.h2database;
     requires junit;
     requires static lombok;
     requires java.driver.core;

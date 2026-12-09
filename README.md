@@ -559,6 +559,35 @@ flowchart TD
     n12 --> n13
 ```
 
+## ♻️ Lifecycle reset versus destructive data reset
+
+`IGuiceContext.destroy()` followed by a new start is a **lifecycle reset**. It is *not* a data reset.
+
+| | Lifecycle reset (`destroy()` then start) | Destructive data reset |
+| --- | --- | --- |
+| Releases | Session factories and the pools Hibernate Reactive creates for them, owned pools registered with `PersistenceShutdown.OWNED_POOL`, open transactions and connections, cached unit descriptors, per-generation registries | Nothing in the framework |
+| Application rows, tables, schemas, roles | **Preserved.** Nothing is dropped, truncated or rewritten. | Removed or rewritten by SQL the application chooses to run |
+| Borrowed resources | A caller-supplied `hibernate.vertx.pool` is never closed unless the application also sets `guicedee.persistence.ownedPool` to the same pool | n/a |
+| Next generation | Starts with the current settings (for example a different login) and sees the data committed earlier | n/a |
+| Provided by this module | Yes (`PersistenceShutdown`, `PersistService.stop()`) | **No.** This module has no truncate or drop API. |
+
+Notes:
+
+* Interrupted work is not committed. A transaction that is still open when `destroy()` runs is
+  discarded together with its connection; only previously committed rows remain.
+* A retired generation is dead. Its `Mutiny.SessionFactory` is closed, its `PersistService` cannot be
+  restarted and its provider no longer returns a factory, so a stale session cannot reach the next
+  generation's pool.
+* Do not use `hibernate.hbm2ddl.auto=create`, `create-drop` or similar settings as a "reset": those are
+  schema-management settings that destroy data on a start or close, which is an application decision
+  and is outside a lifecycle reset. Tests that need a clean database should create and drop their own
+  disposable database or tables explicitly.
+* Fixture coverage: `PersistenceGenerationResetTest` (cycle semantics, no server) and
+  `EmbeddedReactiveResetTest` (Hibernate Reactive and the Vert.x PostgreSQL client against an in-JVM H2
+  database speaking the PostgreSQL wire protocol; no Docker) run on every build. The vendor
+  container tests (PostgreSQL, MySQL, MSSQL, Oracle, MongoDB, Cassandra) additionally need Docker;
+  Db2 is disabled upstream.
+
 ## 🗺️ Module Graph
 
 ```mermaid
