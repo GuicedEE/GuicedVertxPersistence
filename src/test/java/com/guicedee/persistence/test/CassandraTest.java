@@ -76,54 +76,49 @@ public class CassandraTest {
         CassandraClient client = IGuiceContext.get(CassandraClient.class);
         assertNotNull(client);
 
-        CountDownLatch latch = new CountDownLatch(1);
+        // Every step must succeed; a failure is a test failure rather than a logged message.
+        client.execute("CREATE KEYSPACE IF NOT EXISTS test_ks WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1}")
+                .toCompletionStage().toCompletableFuture().get(60, TimeUnit.SECONDS);
+        client.execute("CREATE TABLE IF NOT EXISTS test_ks.books (id text PRIMARY KEY, title text, author text)")
+                .toCompletionStage().toCompletableFuture().get(60, TimeUnit.SECONDS);
+        client.execute("INSERT INTO test_ks.books (id, title, author) VALUES ('1', 'The Hobbit', 'J. R. R. Tolkien')")
+                .toCompletionStage().toCompletableFuture().get(60, TimeUnit.SECONDS);
+        var rows = client.executeWithFullFetch("SELECT * FROM test_ks.books WHERE id = '1'")
+                .toCompletionStage().toCompletableFuture().get(60, TimeUnit.SECONDS);
+        assertFalse(rows.isEmpty(), "Should have at least one row");
+        assertEquals("The Hobbit", rows.get(0).getString("title"));
+        assertEquals("J. R. R. Tolkien", rows.get(0).getString("author"));
+        log.info("Query result: title={}, author={}", rows.get(0).getString("title"), rows.get(0).getString("author"));
+    }
+    /** Destroy closes the framework's client, committed data survives into the next generation, and A's client stays dead. */
+    @Test
+    public void destroyClosesClientAndDataSurvivesIntoTheNextGeneration() throws Exception {
+        var context = IGuiceContext.instance();
+        context.destroy();
+        IGuiceContext.registerModule(CassandraTest.class);
+        context.inject();
+        CassandraClient first = IGuiceContext.get(CassandraClient.class);
+        first.execute("CREATE KEYSPACE IF NOT EXISTS reset_ks WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1}")
+                .toCompletionStage().toCompletableFuture().get(60, TimeUnit.SECONDS);
+        first.execute("CREATE TABLE IF NOT EXISTS reset_ks.fixture (id text PRIMARY KEY, payload text)")
+                .toCompletionStage().toCompletableFuture().get(60, TimeUnit.SECONDS);
+        first.execute("INSERT INTO reset_ks.fixture (id, payload) VALUES ('1', 'committed-A')")
+                .toCompletionStage().toCompletableFuture().get(60, TimeUnit.SECONDS);
+        assertTrue(first.isConnected(), "Generation A is connected before destroy");
 
-        // Create a keyspace and table, insert data, then query
-        client.execute(
-                        "CREATE KEYSPACE IF NOT EXISTS test_ks WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1}")
-                .onComplete(ksResult -> {
-                    if (ksResult.failed()) {
-                        log.error("❌ Keyspace creation failed", ksResult.cause());
-                        latch.countDown();
-                        return;
-                    }
-                    client.execute(
-                                    "CREATE TABLE IF NOT EXISTS test_ks.books (id text PRIMARY KEY, title text, author text)")
-                            .onComplete(tableResult -> {
-                                if (tableResult.failed()) {
-                                    log.error("❌ Table creation failed", tableResult.cause());
-                                    latch.countDown();
-                                    return;
-                                }
-                                client.execute(
-                                                "INSERT INTO test_ks.books (id, title, author) VALUES ('1', 'The Hobbit', 'J. R. R. Tolkien')")
-                                        .onComplete(insertResult -> {
-                                            if (insertResult.failed()) {
-                                                log.error("❌ Insert failed", insertResult.cause());
-                                                latch.countDown();
-                                                return;
-                                            }
-                                            client.executeWithFullFetch("SELECT * FROM test_ks.books WHERE id = '1'")
-                                                    .onComplete(ar -> {
-                                                        if (ar.succeeded()) {
-                                                            var rows = ar.result();
-                                                            assertFalse(rows.isEmpty(), "Should have at least one row");
-                                                            var row = rows.get(0);
-                                                            assertEquals("The Hobbit", row.getString("title"));
-                                                            assertEquals("J. R. R. Tolkien", row.getString("author"));
-                                                            log.info(
-                                                                    "✅ Query result: title={}, author={}",
-                                                                    row.getString("title"),
-                                                                    row.getString("author"));
-                                                        } else {
-                                                            log.error("❌ Query failed", ar.cause());
-                                                        }
-                                                        latch.countDown();
-                                                    });
-                                        });
-                            });
-                });
+        context.destroy();
+        assertFalse(first.isConnected(), "Destroy closed generation A's client");
+        assertThrows(Exception.class, () -> first.execute("SELECT * FROM reset_ks.fixture")
+                .toCompletionStage().toCompletableFuture().get(30, TimeUnit.SECONDS), "A's client cannot be reused");
 
-        assertTrue(latch.await(60, TimeUnit.SECONDS), "Operation should complete within 60 seconds");
+        IGuiceContext.registerModule(CassandraTest.class);
+        context.inject();
+        CassandraClient second = IGuiceContext.get(CassandraClient.class);
+        assertNotSame(first, second);
+        var rows = second.executeWithFullFetch("SELECT payload FROM reset_ks.fixture WHERE id = '1'")
+                .toCompletionStage().toCompletableFuture().get(60, TimeUnit.SECONDS);
+        assertEquals("committed-A", rows.get(0).getString("payload"), "Data committed by A survived destroy");
+        context.destroy();
+        assertFalse(second.isConnected(), "Destroy closed generation B's client");
     }
 }

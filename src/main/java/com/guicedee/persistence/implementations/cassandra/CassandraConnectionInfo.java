@@ -49,6 +49,12 @@ public class CassandraConnectionInfo {
     private String keyspace;
 
     /**
+     * The local datacenter used by the driver's load balancing policy. The DataStax driver refuses to connect to
+     * explicit contact points without one. Defaults to {@code datacenter1}, the name Cassandra assigns out of the box.
+     */
+    private String localDatacenter = "datacenter1";
+
+    /**
      * Username for authentication (optional).
      */
     private String username;

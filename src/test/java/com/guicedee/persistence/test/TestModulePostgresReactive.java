@@ -13,6 +13,12 @@ import java.util.Properties;
  * This module is used to test the reactive PostgreSQL integration with Vertx.
  */
 public class TestModulePostgresReactive extends TestModulePostgres {
+    /** Vendor specific fixtures that do not use PostgreSQL switch this unit off with {@code -Dpostgres.skip=true}. */
+    @Override
+    public boolean enabled() {
+        return !Boolean.getBoolean("postgres.skip");
+    }
+
     /** Extra, non-string persistence properties a fixture wants for the next cycle (for example a caller pool). */
     static volatile java.util.Map<Object, Object> extraPersistenceProperties = java.util.Map.of();
 

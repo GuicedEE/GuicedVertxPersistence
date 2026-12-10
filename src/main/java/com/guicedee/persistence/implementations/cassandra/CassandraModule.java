@@ -78,6 +78,18 @@ public abstract class CassandraModule<J extends CassandraModule<J>> extends Abst
                 }
             }
 
+            // The driver rejects explicit contact points unless the local datacenter is named
+            if (info.getLocalDatacenter() != null && !info.getLocalDatacenter().isEmpty()) {
+                options.dataStaxClusterBuilder().withLocalDatacenter(info.getLocalDatacenter());
+            }
+
+            if (info.getUsername() != null) {
+                options.setUsername(info.getUsername());
+            }
+            if (info.getPassword() != null) {
+                options.setPassword(info.getPassword());
+            }
+
             // Set keyspace
             if (info.getKeyspace() != null && !info.getKeyspace().isEmpty()) {
                 options.setKeyspace(info.getKeyspace());

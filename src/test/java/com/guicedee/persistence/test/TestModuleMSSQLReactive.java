@@ -12,6 +12,15 @@ import java.util.Properties;
  * This module is used to test the reactive SQL Server integration with Vert.x.
  */
 public class TestModuleMSSQLReactive extends DatabaseModule<TestModuleMSSQLReactive> {
+    /** Extra, non-string persistence properties a fixture wants for the next cycle (for example a caller pool). */
+    static volatile java.util.Map<Object, Object> extraPersistenceProperties = java.util.Map.of();
+
+    @Override
+    protected void configurePersistenceUnitProperties(PersistenceUnitDescriptor pu, Properties jdbcProperties) {
+        super.configurePersistenceUnitProperties(pu, jdbcProperties);
+        jdbcProperties.putAll(extraPersistenceProperties);
+    }
+
 
     @Override
     public boolean enabled() {

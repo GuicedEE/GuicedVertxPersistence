@@ -585,8 +585,15 @@ Notes:
 * Fixture coverage: `PersistenceGenerationResetTest` (cycle semantics, no server) and
   `EmbeddedReactiveResetTest` (Hibernate Reactive and the Vert.x PostgreSQL client against an in-JVM H2
   database speaking the PostgreSQL wire protocol; no Docker) run on every build. The vendor
-  container tests (PostgreSQL, MySQL, MSSQL, Oracle, MongoDB, Cassandra) additionally need Docker;
-  Db2 is disabled upstream.
+  container tests additionally need Docker. `PostgresContainerResetTest`, `MySQLContainerResetTest`,
+  `MSSQLContainerResetTest` and `OracleContainerResetTest` (shared base `AbstractContainerResetTest`) prove, on each
+  real server's own session table, that destroy closes every connection the framework owns while a caller-owned
+  pool stays connected, that rows committed by generation A survive and are read by generation B under a different
+  read-only login, that a stale generation's factory and service cannot be used, that a supplied pool is borrowed
+  unless marked owned, and that a rejected login leaves nothing behind. `CassandraTest` covers the same for the
+  Cassandra client. Db2 is disabled upstream.
+* Reactive SQL Server connects to the login's default database: Hibernate Reactive ignores the JDBC
+  `databaseName` property when credentials are given as properties, so set the login's default database.
 
 ## 🗺️ Module Graph
 
@@ -658,6 +665,7 @@ public class MyCassandraModule extends CassandraModule<MyCassandraModule> {
                 .setName("my-cassandra")
                 .addContactPoint("localhost", 9042)
                 .setKeyspace("my_keyspace")
+                .setLocalDatacenter("datacenter1") // the default; must match your cluster's datacenter name
                 .setDefaultConnection(true);
     }
 }
