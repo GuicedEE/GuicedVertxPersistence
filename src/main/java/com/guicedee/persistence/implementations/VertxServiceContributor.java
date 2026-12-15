@@ -1,7 +1,6 @@
 package com.guicedee.persistence.implementations;
 
 import com.guicedee.vertx.spi.VertXPreStartup;
-import io.vertx.core.Vertx;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
 import org.hibernate.reactive.vertx.VertxInstance;
 import org.hibernate.service.spi.ServiceContributor;
@@ -47,24 +46,20 @@ public class VertxServiceContributor implements ServiceContributor {
                     var providers =
                             ServiceLoader.load(BytecodeProvider.class, BytecodeProvider.class.getClassLoader()).stream()
                                     .toList();
-                    if (providers.size() == 1
-                            && providers
-                                    .getFirst()
-                                    .type()
-                                    .getName()
-                                    .equals("org.hibernate.bytecode.internal.bytebuddy.BytecodeProviderImpl"))
+                    if (providers.size() == 1 && isDefaultBytecodeProvider(providers.getFirst().type())) {
                         return new EnhancedEntityBytecodeProvider(providers.getFirst()::get);
+                    }
                 }
                 // Custom loader arrangements retain Hibernate's aggregate discovery
                 // and the exact provider it supplies, including its configuration.
                 return BytecodeProviderInitiator.INSTANCE.initiateService(settings, registry);
             }
         });
-        serviceRegistryBuilder.addService(VertxInstance.class, new VertxInstance() {
-            @Override
-            public Vertx getVertx() {
-                return VertXPreStartup.getVertx();
-            }
-        });
+        serviceRegistryBuilder.addService(VertxInstance.class, VertXPreStartup::getVertx);
+    }
+
+    private static boolean isDefaultBytecodeProvider(Class<? extends BytecodeProvider> type) {
+        return type == Class.forName(BytecodeProvider.class.getModule(),
+                "org.hibernate.bytecode.internal.bytebuddy.BytecodeProviderImpl");
     }
 }

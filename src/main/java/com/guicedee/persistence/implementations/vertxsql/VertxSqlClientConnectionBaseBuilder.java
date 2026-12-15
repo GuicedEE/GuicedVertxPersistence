@@ -14,6 +14,10 @@ import java.util.Properties;
  */
 public class VertxSqlClientConnectionBaseBuilder
         implements IPropertiesConnectionInfoReader<VertxSqlClientConnectionBaseBuilder> {
+    private static final String VERTX_SQL = "vertx.sql.";
+    private static final String HIBERNATE_VERTX = "hibernate.vertx.";
+    private static final String MYSQL = "mysql";
+
     /**
      * Populates connection info from persistence properties and returns a database-specific
      * {@link ConnectionBaseInfo} implementation when possible.
@@ -26,168 +30,66 @@ public class VertxSqlClientConnectionBaseBuilder
     @Override
     public ConnectionBaseInfo populateConnectionBaseInfo(
             PersistenceUnitDescriptor unit, Properties filteredProperties, ConnectionBaseInfo cbi) {
-        // First populate the original ConnectionBaseInfo
-        for (String prop : filteredProperties.stringPropertyNames()) {
-            String value = filteredProperties.getProperty(prop);
+        for (String property : filteredProperties.stringPropertyNames()) {
+            applyProperty(cbi, property, filteredProperties.getProperty(property));
+        }
+        var specific = ConnectionBaseInfoFactory.createConnectionBaseInfo(determineDatabaseType(cbi));
+        copyProperties(cbi, specific);
+        return specific;
+    }
 
-            // Handle standard JPA properties
-            switch (prop) {
-                // Basic connection properties
-                case "jakarta.persistence.jdbc.url":
-                case "javax.persistence.jdbc.url":
-                case "hibernate.connection.url": {
-                    cbi.setUrl(value);
-
-                    // Try to extract host, port, and database from URL if not already set
-                    if (cbi.getServerName() == null || cbi.getPort() == null || cbi.getDatabaseName() == null) {
-                        parseJdbcUrl(value, cbi);
-                    }
-                    break;
+    private void applyProperty(ConnectionBaseInfo info, String property, String value) {
+        switch (property) {
+            case "jakarta.persistence.jdbc.url", "javax.persistence.jdbc.url", "hibernate.connection.url" -> {
+                info.setUrl(value);
+                if (info.getServerName() == null || info.getPort() == null || info.getDatabaseName() == null) {
+                    parseJdbcUrl(value, info);
                 }
-                case "jakarta.persistence.jdbc.user":
-                case "javax.persistence.jdbc.user":
-                case "hibernate.connection.user": {
-                    cbi.setUsername(value);
-                    break;
-                }
-                case "jakarta.persistence.jdbc.password":
-                case "javax.persistence.jdbc.password":
-                case "hibernate.connection.password": {
-                    cbi.setPassword(value);
-                    break;
-                }
-                case "jakarta.persistence.jdbc.driver":
-                case "javax.persistence.jdbc.driver":
-                case "hibernate.connection.driver_class": {
-                    cbi.setDriverClass(value);
-                    break;
-                }
-
-                // Vertx-specific properties
-                case "vertx.sql.host":
-                case "hibernate.vertx.host": {
-                    cbi.setServerName(value);
-                    break;
-                }
-                case "vertx.sql.port":
-                case "hibernate.vertx.port": {
-                    cbi.setPort(value);
-                    break;
-                }
-                case "vertx.sql.database":
-                case "hibernate.vertx.database": {
-                    cbi.setDatabaseName(value);
-                    break;
-                }
-
-                // Connection pool properties
-                case "vertx.sql.pool.max-size":
-                case "hibernate.vertx.pool.max-size":
-                case "hibernate.hikari.maximumPoolSize": {
-                    try {
-                        cbi.setMaxPoolSize(Integer.parseInt(value));
-                    } catch (NumberFormatException e) {
-                        // Ignore if not a valid number
-                    }
-                    break;
-                }
-                case "vertx.sql.pool.min-size":
-                case "hibernate.vertx.pool.min-size":
-                case "hibernate.hikari.minimumIdle": {
-                    try {
-                        cbi.setMinPoolSize(Integer.parseInt(value));
-                    } catch (NumberFormatException e) {
-                        // Ignore if not a valid number
-                    }
-                    break;
-                }
-                case "vertx.sql.pool.idle-timeout":
-                case "hibernate.vertx.pool.idle-timeout":
-                case "hibernate.hikari.idleTimeout": {
-                    try {
-                        // Convert from milliseconds to seconds if needed
-                        int timeout = Integer.parseInt(value);
-                        if (timeout > 1000) { // Assume it's in milliseconds if > 1000
-                            timeout = timeout / 1000;
-                        }
-                        cbi.setMaxIdleTime(timeout);
-                    } catch (NumberFormatException e) {
-                        // Ignore if not a valid number
-                    }
-                    break;
-                }
-                case "vertx.sql.pool.max-lifetime":
-                case "hibernate.vertx.pool.max-lifetime":
-                case "hibernate.hikari.maxLifetime": {
-                    try {
-                        // Convert from milliseconds to seconds if needed
-                        int lifetime = Integer.parseInt(value);
-                        if (lifetime > 1000) { // Assume it's in milliseconds if > 1000
-                            lifetime = lifetime / 1000;
-                        }
-                        cbi.setMaxLifeTime(lifetime);
-                    } catch (NumberFormatException e) {
-                        // Ignore if not a valid number
-                    }
-                    break;
-                }
-                case "vertx.sql.pool.connection-timeout":
-                case "hibernate.vertx.pool.connection-timeout":
-                case "hibernate.hikari.connectionTimeout": {
-                    try {
-                        // Convert from milliseconds to seconds if needed
-                        int timeout = Integer.parseInt(value);
-                        if (timeout > 1000) { // Assume it's in milliseconds if > 1000
-                            timeout = timeout / 1000;
-                        }
-                        cbi.setAcquisitionTimeout(timeout);
-                    } catch (NumberFormatException e) {
-                        // Ignore if not a valid number
-                    }
-                    break;
-                }
-
-                // Transaction properties
-                case "vertx.sql.transaction-isolation":
-                case "hibernate.vertx.transaction-isolation":
-                case "hibernate.connection.isolation": {
-                    cbi.setTransactionIsolation(value);
-                    break;
-                }
-
-                // Connection testing
-                case "vertx.sql.test-query":
-                case "hibernate.vertx.test-query":
-                case "hibernate.hikari.connectionTestQuery": {
-                    cbi.setTestQuery(value);
-                    break;
-                }
-
-                // Add any other properties to customProperties
-                default: {
-                    // Add Vertx-specific properties to customProperties
-                    if (prop.startsWith("vertx.sql.") || prop.startsWith("hibernate.vertx.")) {
-                        String key = prop.startsWith("vertx.sql.")
-                                ? prop.substring("vertx.sql.".length())
-                                : prop.substring("hibernate.vertx.".length());
-                        cbi.getCustomProperties().put(key, value);
-                    }
-                    break;
+            }
+            case "jakarta.persistence.jdbc.user", "javax.persistence.jdbc.user", "hibernate.connection.user" ->
+                    info.setUsername(value);
+            case "jakarta.persistence.jdbc.password", "javax.persistence.jdbc.password", "hibernate.connection.password" ->
+                    info.setPassword(value);
+            case "jakarta.persistence.jdbc.driver", "javax.persistence.jdbc.driver", "hibernate.connection.driver_class" ->
+                    info.setDriverClass(value);
+            case VERTX_SQL + "host", HIBERNATE_VERTX + "host" -> info.setServerName(value);
+            case VERTX_SQL + "port", HIBERNATE_VERTX + "port" -> info.setPort(value);
+            case VERTX_SQL + "database", HIBERNATE_VERTX + "database" -> info.setDatabaseName(value);
+            case VERTX_SQL + "pool.max-size", HIBERNATE_VERTX + "pool.max-size", "hibernate.hikari.maximumPoolSize" ->
+                    parseInteger(value, info::setMaxPoolSize);
+            case VERTX_SQL + "pool.min-size", HIBERNATE_VERTX + "pool.min-size", "hibernate.hikari.minimumIdle" ->
+                    parseInteger(value, info::setMinPoolSize);
+            case VERTX_SQL + "pool.idle-timeout", HIBERNATE_VERTX + "pool.idle-timeout", "hibernate.hikari.idleTimeout" ->
+                    parseInteger(value, time -> info.setMaxIdleTime(timeoutInSeconds(time)));
+            case VERTX_SQL + "pool.max-lifetime", HIBERNATE_VERTX + "pool.max-lifetime", "hibernate.hikari.maxLifetime" ->
+                    parseInteger(value, time -> info.setMaxLifeTime(timeoutInSeconds(time)));
+            case VERTX_SQL + "pool.connection-timeout", HIBERNATE_VERTX + "pool.connection-timeout",
+                    "hibernate.hikari.connectionTimeout" ->
+                    parseInteger(value, time -> info.setAcquisitionTimeout(timeoutInSeconds(time)));
+            case VERTX_SQL + "transaction-isolation", HIBERNATE_VERTX + "transaction-isolation",
+                    "hibernate.connection.isolation" -> info.setTransactionIsolation(value);
+            case VERTX_SQL + "test-query", HIBERNATE_VERTX + "test-query", "hibernate.hikari.connectionTestQuery" ->
+                    info.setTestQuery(value);
+            default -> {
+                if (property.startsWith(VERTX_SQL)) {
+                    info.getCustomProperties().put(property.substring(VERTX_SQL.length()), value);
+                } else if (property.startsWith(HIBERNATE_VERTX)) {
+                    info.getCustomProperties().put(property.substring(HIBERNATE_VERTX.length()), value);
                 }
             }
         }
+    }
 
-        // Determine the database type from the driver class or URL
-        String databaseType = determineDatabaseType(cbi);
+    private static void parseInteger(String value, java.util.function.IntConsumer setter) {
+        try {
+            setter.accept(Integer.parseInt(value));
+        } catch (NumberFormatException ignored) {
+            // Keep the configured default for malformed numeric values.
+        }
+    }
 
-        // Create the appropriate ConnectionBaseInfo implementation based on the database type
-        ConnectionBaseInfo specificCbi = ConnectionBaseInfoFactory.createConnectionBaseInfo(databaseType);
-
-        // Copy all properties from the original ConnectionBaseInfo
-        copyProperties(cbi, specificCbi);
-
-        // Return the database-specific ConnectionBaseInfo
-        return specificCbi;
+    private static int timeoutInSeconds(int timeout) {
+        return timeout > 1000 ? timeout / 1000 : timeout;
     }
 
     /**
@@ -204,13 +106,11 @@ public class VertxSqlClientConnectionBaseBuilder
 
         // Then check the driver class
         if (cbi.getDriverClass() != null) {
-            String driverClass = cbi.getDriverClass().toLowerCase();
+            String driverClass = cbi.getDriverClass().toLowerCase(java.util.Locale.ROOT);
             if (driverClass.contains("postgresql")) {
                 return "postgresql";
-            } else if (driverClass.contains("mysql")) {
-                return "mysql";
-            } else if (driverClass.contains("mariadb")) {
-                return "mysql";
+            } else if (driverClass.contains(MYSQL) || driverClass.contains("mariadb")) {
+                return MYSQL;
             } else if (driverClass.contains("oracle")) {
                 return "oracle";
             } else if (driverClass.contains("sqlserver") || driverClass.contains("mssql")) {
@@ -269,56 +169,24 @@ public class VertxSqlClientConnectionBaseBuilder
         target.setJdbcIdentifier(source.getJdbcIdentifier());
 
         // Copy numeric properties
-        if (source.getMinPoolSize() != null) {
-            target.setMinPoolSize(source.getMinPoolSize());
-        }
-        if (source.getMaxPoolSize() != null) {
-            target.setMaxPoolSize(source.getMaxPoolSize());
-        }
-        if (source.getMaxIdleTime() != null) {
-            target.setMaxIdleTime(source.getMaxIdleTime());
-        }
-        if (source.getMaxLifeTime() != null) {
-            target.setMaxLifeTime(source.getMaxLifeTime());
-        }
-        if (source.getPreparedStatementCacheSize() != null) {
-            target.setPreparedStatementCacheSize(source.getPreparedStatementCacheSize());
-        }
-        if (source.getAcquireIncrement() != null) {
-            target.setAcquireIncrement(source.getAcquireIncrement());
-        }
-        if (source.getAcquisitionInterval() != null) {
-            target.setAcquisitionInterval(source.getAcquisitionInterval());
-        }
-        if (source.getAcquisitionTimeout() != null) {
-            target.setAcquisitionTimeout(source.getAcquisitionTimeout());
-        }
+        copyIfPresent(source.getMinPoolSize(), target::setMinPoolSize);
+        copyIfPresent(source.getMaxPoolSize(), target::setMaxPoolSize);
+        copyIfPresent(source.getMaxIdleTime(), target::setMaxIdleTime);
+        copyIfPresent(source.getMaxLifeTime(), target::setMaxLifeTime);
+        copyIfPresent(source.getPreparedStatementCacheSize(), target::setPreparedStatementCacheSize);
+        copyIfPresent(source.getAcquireIncrement(), target::setAcquireIncrement);
+        copyIfPresent(source.getAcquisitionInterval(), target::setAcquisitionInterval);
+        copyIfPresent(source.getAcquisitionTimeout(), target::setAcquisitionTimeout);
 
         // Copy boolean properties
-        if (source.getPrefill() != null) {
-            target.setPrefill(source.getPrefill());
-        }
-        if (source.getUseStrictMin() != null) {
-            target.setUseStrictMin(source.getUseStrictMin());
-        }
-        if (source.getAllowLocalTransactions() != null) {
-            target.setAllowLocalTransactions(source.getAllowLocalTransactions());
-        }
-        if (source.getApplyTransactionTimeout() != null) {
-            target.setApplyTransactionTimeout(source.getApplyTransactionTimeout());
-        }
-        if (source.getAutomaticEnlistingEnabled() != null) {
-            target.setAutomaticEnlistingEnabled(source.getAutomaticEnlistingEnabled());
-        }
-        if (source.getEnableJdbc4ConnectionTest() != null) {
-            target.setEnableJdbc4ConnectionTest(source.getEnableJdbc4ConnectionTest());
-        }
-        if (source.getIgnoreRecoveryFailures() != null) {
-            target.setIgnoreRecoveryFailures(source.getIgnoreRecoveryFailures());
-        }
-        if (source.getShareTransactionConnections() != null) {
-            target.setShareTransactionConnections(source.getShareTransactionConnections());
-        }
+        copyIfPresent(source.getPrefill(), target::setPrefill);
+        copyIfPresent(source.getUseStrictMin(), target::setUseStrictMin);
+        copyIfPresent(source.getAllowLocalTransactions(), target::setAllowLocalTransactions);
+        copyIfPresent(source.getApplyTransactionTimeout(), target::setApplyTransactionTimeout);
+        copyIfPresent(source.getAutomaticEnlistingEnabled(), target::setAutomaticEnlistingEnabled);
+        copyIfPresent(source.getEnableJdbc4ConnectionTest(), target::setEnableJdbc4ConnectionTest);
+        copyIfPresent(source.getIgnoreRecoveryFailures(), target::setIgnoreRecoveryFailures);
+        copyIfPresent(source.getShareTransactionConnections(), target::setShareTransactionConnections);
 
         // Copy test query
         target.setTestQuery(source.getTestQuery());
@@ -333,97 +201,57 @@ public class VertxSqlClientConnectionBaseBuilder
         target.getCustomProperties().putAll(source.getCustomProperties());
     }
 
-    /**
-     * Attempts to parse a JDBC URL to extract host, port, and database name.
-     * Supports common JDBC URL formats like:
-     * - jdbc:postgresql://localhost:5432/mydatabase
-     * - jdbc:mysql://localhost:3306/mydatabase
-     * - jdbc:sqlserver://localhost:1433;databaseName=mydatabase
-     *
-     * @param jdbcUrl The JDBC URL to parse
-     * @param cbi The ConnectionBaseInfo to populate
-     */
-    private void parseJdbcUrl(String jdbcUrl, ConnectionBaseInfo cbi) {
+    private static <T> void copyIfPresent(T value, java.util.function.Consumer<T> setter) {
+        if (value != null) setter.accept(value);
+    }
+
+    private void parseJdbcUrl(String jdbcUrl, ConnectionBaseInfo info) {
+        if (jdbcUrl == null || jdbcUrl.isEmpty()) return;
         try {
-            if (jdbcUrl == null || jdbcUrl.isEmpty()) {
-                return;
+            String address = jdbcUrl.startsWith("jdbc:") ? jdbcUrl.substring(5) : jdbcUrl;
+            int colon = address.indexOf(':');
+            if (colon > 0) {
+                info.setDriver(address.substring(0, colon));
+                address = address.substring(colon + 1);
             }
+            if (address.startsWith("//")) address = address.substring(2);
 
-            // Remove jdbc: prefix
-            String url = jdbcUrl.startsWith("jdbc:") ? jdbcUrl.substring(5) : jdbcUrl;
+            int slash = address.indexOf('/');
+            int semicolon = address.indexOf(';');
+            int hostEnd = firstAddressSeparator(address.length(), slash, semicolon);
+            parseHostAndPort(info, address.substring(0, hostEnd));
+            parseDatabase(info, address, slash, semicolon);
+        } catch (RuntimeException ignored) {
+            // Keep the JDBC URL when its format cannot be parsed here.
+        }
+    }
 
-            // Extract database type
-            int colonIndex = url.indexOf(':');
-            if (colonIndex > 0) {
-                String dbType = url.substring(0, colonIndex);
-                cbi.setDriver(dbType);
-                url = url.substring(colonIndex + 1);
-            }
+    private static int firstAddressSeparator(int length, int slash, int semicolon) {
+        if (slash > 0 && (semicolon < 0 || slash < semicolon)) return slash;
+        return semicolon < 0 ? length : semicolon;
+    }
 
-            // Remove // if present
-            if (url.startsWith("//")) {
-                url = url.substring(2);
-            }
+    private static void parseHostAndPort(ConnectionBaseInfo info, String hostPort) {
+        int port = hostPort.indexOf(':');
+        if (info.getServerName() == null) info.setServerName(port > 0 ? hostPort.substring(0, port) : hostPort);
+        if (port > 0 && info.getPort() == null) info.setPort(hostPort.substring(port + 1));
+    }
 
-            // Extract host and port
-            int slashIndex = url.indexOf('/');
-            int semicolonIndex = url.indexOf(';');
-            int endIndex = (slashIndex > 0 && (semicolonIndex < 0 || slashIndex < semicolonIndex))
-                    ? slashIndex
-                    : semicolonIndex;
-
-            if (endIndex < 0) {
-                endIndex = url.length();
-            }
-
-            String hostPort = url.substring(0, endIndex);
-            int portIndex = hostPort.indexOf(':');
-
-            if (portIndex > 0) {
-                String host = hostPort.substring(0, portIndex);
-                String port = hostPort.substring(portIndex + 1);
-
-                if (cbi.getServerName() == null) {
-                    cbi.setServerName(host);
-                }
-
-                if (cbi.getPort() == null) {
-                    cbi.setPort(port);
-                }
-            } else if (cbi.getServerName() == null) {
-                cbi.setServerName(hostPort);
-            }
-
-            // Extract database name
-            if (slashIndex > 0 && slashIndex < url.length() - 1) {
-                String dbPart = url.substring(slashIndex + 1);
-                int paramIndex = dbPart.indexOf('?');
-                if (paramIndex > 0) {
-                    dbPart = dbPart.substring(0, paramIndex);
-                }
-
-                if (cbi.getDatabaseName() == null && !dbPart.isEmpty()) {
-                    cbi.setDatabaseName(dbPart);
-                }
-            } else if (semicolonIndex > 0) {
-                // Handle SQL Server style URLs
-                String params = url.substring(semicolonIndex + 1);
-                String[] paramPairs = params.split(";");
-
-                for (String pair : paramPairs) {
-                    String[] keyValue = pair.split("=", 2);
-                    if (keyValue.length == 2) {
-                        String key = keyValue[0].trim();
-                        String value = keyValue[1].trim();
-
-                        if (key.equalsIgnoreCase("databaseName") && cbi.getDatabaseName() == null) {
-                            cbi.setDatabaseName(value);
-                        }
-                    }
+    private static void parseDatabase(ConnectionBaseInfo info, String address, int slash, int semicolon) {
+        if (info.getDatabaseName() != null) return;
+        if (slash > 0 && slash < address.length() - 1) {
+            String database = address.substring(slash + 1);
+            int query = database.indexOf('?');
+            if (query > 0) database = database.substring(0, query);
+            if (!database.isEmpty()) info.setDatabaseName(database);
+        } else if (semicolon > 0) {
+            for (String property : address.substring(semicolon + 1).split(";")) {
+                String[] pair = property.split("=", 2);
+                if (pair.length == 2 && pair[0].trim().equalsIgnoreCase("databaseName")) {
+                    info.setDatabaseName(pair[1].trim());
+                    return;
                 }
             }
-        } catch (Exception e) {
-            // Ignore parsing errors, just use the URL as is
         }
     }
 

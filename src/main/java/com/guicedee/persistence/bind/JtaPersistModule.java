@@ -21,11 +21,11 @@ import com.google.inject.Key;
 import com.google.inject.name.Names;
 import com.guicedee.persistence.ConnectionBaseInfo;
 import com.guicedee.persistence.PersistService;
-import com.guicedee.persistence.annotations.InvalidConnectionInfoException;
 import org.hibernate.reactive.mutiny.Mutiny;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * JPA provider for guice persist.
@@ -36,15 +36,13 @@ public final class JtaPersistModule extends PersistModule {
     private final String jpaUnit;
     private final ConnectionBaseInfo connectionBaseInfo;
 
-    private final com.guicedee.persistence.annotations.EntityManager annotation;
-
-    private static boolean defaultSet = false;
+    private static final AtomicBoolean DEFAULT_BOUND = new AtomicBoolean();
 
     /**
      * Resets the default binding flag, allowing re-initialization on the next context boot.
      */
     public static void reset() {
-        defaultSet = false;
+        DEFAULT_BOUND.set(false);
     }
 
     /**
@@ -58,9 +56,8 @@ public final class JtaPersistModule extends PersistModule {
             String jpaUnit,
             ConnectionBaseInfo connectionBaseInfo,
             com.guicedee.persistence.annotations.EntityManager annotation) {
-        this.annotation = annotation;
         Preconditions.checkArgument(
-                null != jpaUnit && jpaUnit.length() > 0, "JPA unit name must be a non-empty string.");
+                jpaUnit != null && !jpaUnit.isEmpty(), "JPA unit name must be a non-empty string.");
         this.jpaUnit = jpaUnit;
         this.connectionBaseInfo = connectionBaseInfo;
     }
@@ -129,19 +126,14 @@ public final class JtaPersistModule extends PersistModule {
             }
         }
 
-        if (!defaultSet && connectionBaseInfo.isDefaultConnection()) {
-            defaultSet = true;
-            // For default bindings, we use the named key
-            //   bind(EntityManagerFactory.class).to(getKey(EntityManagerFactory.class));
-            //    bind(EntityManager.class).to(getKey(EntityManager.class));
+        if (connectionBaseInfo.isDefaultConnection() && claimDefaultBinding()) {
             bind(PersistService.class).to(getKey(PersistService.class));
-            //   bind(JtaPersistOptions.class).to(getKey(JtaPersistOptions.class));
             bind(Mutiny.SessionFactory.class).toProvider(ps.getSessionFactoryProvider());
-            //  bind(Mutiny.Session.class).toProvider(MutinySessionProvider.class);
-        } else if (defaultSet && connectionBaseInfo.isDefaultConnection()) {
-            // throw new InvalidConnectionInfoException("Cannot have two database connection information set as default
-            // - " + jpaUnit + " - " + connectionBaseInfo);
         }
+    }
+
+    private static boolean claimDefaultBinding() {
+        return DEFAULT_BOUND.compareAndSet(false, true);
     }
 
     /**

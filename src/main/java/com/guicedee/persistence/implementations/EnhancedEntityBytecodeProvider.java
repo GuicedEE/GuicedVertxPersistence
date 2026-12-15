@@ -5,26 +5,26 @@ import org.hibernate.bytecode.enhance.spi.EnhancementModel;
 import org.hibernate.bytecode.enhance.spi.EnhancementSession;
 import org.hibernate.bytecode.spi.BytecodeProvider;
 import org.hibernate.bytecode.spi.ProxyFactoryFactory;
+import java.io.NotSerializableException;
+import java.io.ObjectOutputStream;
+import java.io.Serial;
 import java.util.function.Supplier;
 
 /** Defers the default provider until Hibernate needs runtime proxies or enhancement. */
 public final class EnhancedEntityBytecodeProvider implements BytecodeProvider {
-    private final Supplier<BytecodeProvider> factory;
-    private volatile BytecodeProvider delegate;
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    private final transient Supplier<BytecodeProvider> factory;
+    private transient BytecodeProvider delegate;
 
     public EnhancedEntityBytecodeProvider(Supplier<BytecodeProvider> factory) {
         this.factory = factory;
     }
 
-    private BytecodeProvider delegate() {
-        BytecodeProvider current = delegate;
-        if (current == null) {
-            synchronized (this) {
-                current = delegate;
-                if (current == null) delegate = current = factory.get();
-            }
-        }
-        return current;
+    private synchronized BytecodeProvider delegate() {
+        if (delegate == null) delegate = factory.get();
+        return delegate;
     }
 
     @Override
@@ -39,7 +39,15 @@ public final class EnhancedEntityBytecodeProvider implements BytecodeProvider {
 
     @Override
     public void resetCaches() {
-        BytecodeProvider current = delegate;
+        BytecodeProvider current;
+        synchronized (this) {
+            current = delegate;
+        }
         if (current != null) current.resetCaches();
+    }
+
+    @Serial
+    private void writeObject(ObjectOutputStream stream) throws NotSerializableException {
+        throw new NotSerializableException(getClass().getName());
     }
 }

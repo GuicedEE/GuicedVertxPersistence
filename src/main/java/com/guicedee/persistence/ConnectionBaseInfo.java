@@ -37,6 +37,9 @@ import static com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL;
 @ToString(exclude = {"password"})
 @EqualsAndHashCode(of = {"persistenceUnitName"})
 public abstract class ConnectionBaseInfo {
+    private static final String SQL_SERVER = "sqlserver";
+    private static final String LOCALHOST = "localhost";
+    private static final String USE_SERVICE_NAME = "useServiceName";
     /**
      * If this is the connection that must be default bound when no @Named is present
      */
@@ -876,128 +879,57 @@ public abstract class ConnectionBaseInfo {
      * @return The JDBC URL as a string
      */
     public String getJdbcUrl() {
-        // If a URL is already set, return it
-        if (url != null && !url.isEmpty()) {
-            return url;
-        }
+        if (url != null && !url.isEmpty()) return url;
+        if (driver == null) throw new IllegalStateException("Driver must be set to generate a JDBC URL");
 
-        // Build URL based on driver type
         StringBuilder jdbcUrl = new StringBuilder("jdbc:");
-
-        if (driver == null) {
-            throw new IllegalStateException("Driver must be set to generate a JDBC URL");
-        }
-
-        switch (driver.toLowerCase()) {
-            case "postgresql":
-                jdbcUrl.append("postgresql://");
+        String dialect = driver.toLowerCase(java.util.Locale.ROOT);
+        switch (dialect) {
+            case "oracle" -> appendOracleAddress(jdbcUrl);
+            case SQL_SERVER -> appendSqlServerAddress(jdbcUrl);
+            case "postgresql", "mysql", "db2" -> {
+                jdbcUrl.append(dialect).append("://");
                 appendHostPortDatabase(jdbcUrl);
-                break;
-
-            case "mysql":
-                jdbcUrl.append("mysql://");
-                appendHostPortDatabase(jdbcUrl);
-                break;
-
-            case "oracle":
-                jdbcUrl.append("oracle:thin:@");
-                // Oracle can use either SID or Service Name format
-                if (getCustomProperties().containsKey("useServiceName")
-                        && Boolean.parseBoolean(getCustomProperties().get("useServiceName"))) {
-                    // EZConnect format: //host:port/service_name
-                    jdbcUrl.append("//");
-                    appendHostPortDatabase(jdbcUrl);
-                } else {
-                    // SID format
-                    if (serverName != null) {
-                        jdbcUrl.append(serverName);
-                    } else {
-                        jdbcUrl.append("localhost");
-                    }
-
-                    if (port != null) {
-                        jdbcUrl.append(":").append(port);
-                    } else {
-                        jdbcUrl.append(":1521");
-                    }
-
-                    if (databaseName != null) {
-                        jdbcUrl.append(":").append(databaseName);
-                    }
-                }
-                break;
-
-            case "sqlserver":
-                jdbcUrl.append("sqlserver://");
-                if (serverName != null) {
-                    jdbcUrl.append(serverName);
-                } else {
-                    jdbcUrl.append("localhost");
-                }
-
-                if (port != null) {
-                    jdbcUrl.append(":").append(port);
-                }
-
-                if (databaseName != null) {
-                    jdbcUrl.append(";databaseName=").append(databaseName);
-                }
-
-                if (instanceName != null) {
-                    jdbcUrl.append(";instanceName=").append(instanceName);
-                }
-                break;
-
-            case "db2":
-                jdbcUrl.append("db2://");
-                appendHostPortDatabase(jdbcUrl);
-                break;
-
-            default:
-                // Generic format for other drivers
+            }
+            default -> {
                 jdbcUrl.append(driver).append("://");
                 appendHostPortDatabase(jdbcUrl);
-                break;
+            }
         }
+        appendJdbcProperties(jdbcUrl, SQL_SERVER.equals(dialect));
+        return jdbcUrl.toString();
+    }
 
-        // Add any additional parameters from custom properties
-        boolean firstParam = true;
-        for (Map.Entry<String, String> entry : customProperties.entrySet()) {
+    private void appendOracleAddress(StringBuilder urlBuilder) {
+        urlBuilder.append("oracle:thin:@");
+        if (Boolean.parseBoolean(customProperties.get(USE_SERVICE_NAME))) {
+            urlBuilder.append("//");
+            appendHostPortDatabase(urlBuilder);
+            return;
+        }
+        urlBuilder.append(serverName == null ? LOCALHOST : serverName)
+                .append(':').append(port == null ? "1521" : port);
+        if (databaseName != null) urlBuilder.append(':').append(databaseName);
+    }
+
+    private void appendSqlServerAddress(StringBuilder urlBuilder) {
+        urlBuilder.append(SQL_SERVER).append("://").append(serverName == null ? LOCALHOST : serverName);
+        if (port != null) urlBuilder.append(':').append(port);
+        if (databaseName != null) urlBuilder.append(";databaseName=").append(databaseName);
+        if (instanceName != null) urlBuilder.append(";instanceName=").append(instanceName);
+    }
+
+    private void appendJdbcProperties(StringBuilder urlBuilder, boolean sqlServer) {
+        char separator = sqlServer ? ';' : '?';
+        for (var entry : customProperties.entrySet()) {
             String key = entry.getKey();
-            String value = entry.getValue();
-
-            // Skip properties that shouldn't be in the URL
-            if (key.startsWith("hibernate.")
-                    || key.startsWith("jakarta.")
-                    || key.startsWith("javax.")
-                    || key.equals("useServiceName")) {
+            if (key.startsWith("hibernate.") || key.startsWith("jakarta.")
+                    || key.startsWith("javax.") || key.equals(USE_SERVICE_NAME)) {
                 continue;
             }
-
-            // Add parameter separator
-            if (firstParam) {
-                // For most databases, parameters start with ?
-                // For SQL Server, we already have ; as separator
-                if (!driver.equalsIgnoreCase("sqlserver")) {
-                    jdbcUrl.append("?");
-                } else {
-                    jdbcUrl.append(";");
-                }
-                firstParam = false;
-            } else {
-                // For most databases, parameters are separated with &
-                // For SQL Server, parameters are separated with ;
-                if (!driver.equalsIgnoreCase("sqlserver")) {
-                    jdbcUrl.append("&");
-                } else {
-                    jdbcUrl.append(";");
-                }
-            }
-
-            jdbcUrl.append(key).append("=").append(value);
+            urlBuilder.append(separator).append(key).append('=').append(entry.getValue());
+            separator = sqlServer ? ';' : '&';
         }
-
-        return jdbcUrl.toString();
     }
 
     /**
@@ -1009,7 +941,7 @@ public abstract class ConnectionBaseInfo {
         if (serverName != null) {
             jdbcUrl.append(serverName);
         } else {
-            jdbcUrl.append("localhost");
+            jdbcUrl.append(LOCALHOST);
         }
 
         if (port != null) {
@@ -1017,7 +949,7 @@ public abstract class ConnectionBaseInfo {
         } else {
             // Add default port based on driver type
             if (driver != null) {
-                switch (driver.toLowerCase()) {
+                switch (driver.toLowerCase(java.util.Locale.ROOT)) {
                     case "postgresql":
                         jdbcUrl.append(":5432");
                         break;

@@ -70,50 +70,41 @@ public final class PersistenceShutdown
         if (state.closing != null) return state.closing;
         State owned = state;
         owned.closing = new CompletableFuture<>();
-        Thread.ofVirtual().name("guicedee-persistence-shutdown").start(() -> {
-            Throwable failure = null;
-            try {
-                var stops = owned.services.stream()
-                        .map(service -> invoke(() ->
-                                service.stop().subscribeAsCompletionStage().toCompletableFuture()))
-                        .toArray(CompletableFuture[]::new);
-                CompletableFuture.allOf(stops).get(10, TimeUnit.SECONDS);
-            } catch (Throwable failed) {
-                failure = failed;
-            }
-            try {
-                var closes = owned.pools.stream()
-                        .map(pool ->
-                                invoke(() -> pool.close().toCompletionStage().toCompletableFuture()))
-                        .toArray(CompletableFuture[]::new);
-                CompletableFuture.allOf(closes).get(10, TimeUnit.SECONDS);
-            } catch (Throwable failed) {
-                if (failure == null) failure = failed;
-            }
-            owned.services.clear();
-            owned.pools.clear();
-            DatabaseModule.resetDescriptors();
-            com.guicedee.persistence.bind.JtaPersistModule.reset();
-            com.guicedee.persistence.implementations.VertxPersistenceModule.reset();
-            if (failure == null) owned.closing.complete(null);
-            else owned.closing.completeExceptionally(new IllegalStateException("Persistence shutdown failed"));
-        });
+        CompletableFuture.runAsync(() -> closeOwnedResources(owned),
+                Thread.ofVirtual().name("guicedee-persistence-shutdown")::start)
+                .whenComplete((ignored, failure) -> {
+                    if (failure == null) owned.closing.complete(null);
+                    else owned.closing.completeExceptionally(new IllegalStateException("Persistence shutdown failed"));
+                });
         return owned.closing;
     }
 
+    private static void closeOwnedResources(State owned) {
+        boolean servicesStopped = awaitResources(owned.services.stream()
+                .map(service -> invoke(() -> service.stop().subscribeAsCompletionStage().toCompletableFuture())));
+        boolean poolsClosed = awaitResources(owned.pools.stream()
+                .map(pool -> invoke(() -> pool.close().toCompletionStage().toCompletableFuture())));
+        owned.services.clear();
+        owned.pools.clear();
+        DatabaseModule.resetDescriptors();
+        com.guicedee.persistence.bind.JtaPersistModule.reset();
+        com.guicedee.persistence.implementations.VertxPersistenceModule.reset();
+        if (!servicesStopped || !poolsClosed) throw new IllegalStateException("Resource shutdown failed");
+    }
+
+    private static boolean awaitResources(java.util.stream.Stream<CompletableFuture<Void>> operations) {
+        try {
+            CompletableFuture.allOf(operations.toArray(CompletableFuture[]::new)).orTimeout(10, TimeUnit.SECONDS).join();
+            return true;
+        } catch (CompletionException | CancellationException failure) {
+            return false;
+        }
+    }
+
     private static CompletableFuture<Void> invoke(java.util.function.Supplier<CompletableFuture<Void>> operation) {
-        var result = new CompletableFuture<Void>();
-        Thread.ofVirtual().name("guicedee-persistence-resource-stop").start(() -> {
-            try {
-                operation.get().whenComplete((ignored, failure) -> {
-                    if (failure == null) result.complete(null);
-                    else result.completeExceptionally(failure);
-                });
-            } catch (Throwable failed) {
-                result.completeExceptionally(failed);
-            }
-        });
-        return result;
+        return CompletableFuture.supplyAsync(operation,
+                        Thread.ofVirtual().name("guicedee-persistence-resource-stop")::start)
+                .thenCompose(java.util.function.Function.identity());
     }
 
     @Override

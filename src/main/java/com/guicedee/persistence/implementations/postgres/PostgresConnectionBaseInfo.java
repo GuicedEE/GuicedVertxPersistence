@@ -1,22 +1,16 @@
 package com.guicedee.persistence.implementations.postgres;
 
-import com.guicedee.client.IGuiceContext;
 import com.guicedee.vertx.spi.VertXPreStartup;
 import com.guicedee.persistence.CleanVertxConnectionBaseInfo;
-import io.vertx.core.Future;
 import io.vertx.core.Vertx;
 import io.vertx.pgclient.PgConnectOptions;
-import io.vertx.pgclient.PgConnection;
 import io.vertx.sqlclient.PoolOptions;
 import io.vertx.sqlclient.Pool;
 import io.vertx.sqlclient.SqlClient;
 import lombok.extern.log4j.Log4j2;
-import org.hibernate.reactive.pool.internal.SqlClientPool;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /**
  * A specialized ConnectionBaseInfo implementation for PostgreSQL.
@@ -50,166 +44,52 @@ public class PostgresConnectionBaseInfo extends CleanVertxConnectionBaseInfo {
      */
     protected PgConnectOptions createConnectOptions() {
         String url = getUrl();
-        return url == null || url.isEmpty()
-                ? new PgConnectOptions()
-                : PgConnectOptions.fromUri(url.startsWith("jdbc:") ? url.substring(5) : url);
+        if (url == null || url.isEmpty()) return new PgConnectOptions();
+        return PgConnectOptions.fromUri(url.startsWith("jdbc:") ? url.substring(5) : url);
     }
 
     @Override
     public SqlClient toPooledDatasource() {
         try {
-            // Get the Vertx instance from the Guice context
             Vertx vertx = VertXPreStartup.getVertx();
-            // Debug: record the context/thread where the pool is created
-            try {
-                var ctx = io.vertx.core.Context.isOnEventLoopThread() ? io.vertx.core.Vertx.currentContext() : null;
-                log.info(
-                        "[DB-POOL] Creating PostgreSQL Vert.x Pool for PU='{}' on thread='{}' context='{}'",
-                        getPersistenceUnitName(),
-                        Thread.currentThread().getName(),
-                        (ctx == null ? "<none>" : ctx));
-            } catch (Throwable ignore) {
-                // best-effort logging only
-            }
-
-            // Use reflection to create PgConnectOptions and PoolOptions
-            PgConnectOptions connectOptions;
-            try {
-                connectOptions = createConnectOptions();
-            } catch (Exception e) {
-                log.error("Error creating PgConnectOptions", e);
-                return null;
-            }
-
-            connectOptions.setReconnectAttempts(30);
-            connectOptions.setReconnectInterval(1500);
-            connectOptions.setCachePreparedStatements(true);
-
-            // Set basic connection properties
-            try {
-                if (getServerName() != null) {
-                    try {
-                        connectOptions.setHost(getServerName());
-                    } catch (Exception e) {
-                        log.error("Error setting host for PostgreSQL connection", e);
-                    }
-                }
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-
-            try {
-                if (getPort() != null) {
-                    try {
-                        connectOptions.setPort(Integer.parseInt(getPort()));
-                    } catch (Exception e) {
-                        log.error("Error setting port for PostgreSQL connection", e);
-                    }
-                }
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-
-            try {
-                if (getDatabaseName() != null) {
-                    try {
-                        connectOptions.setDatabase(getDatabaseName());
-                    } catch (Exception e) {
-                        log.error("Error setting database for PostgreSQL connection", e);
-                    }
-                }
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-
-            try {
-                if (getUsername() != null) {
-                    try {
-                        connectOptions.setUser(getUsername());
-                    } catch (Exception e) {
-                        log.error("Error setting user for PostgreSQL connection", e);
-                    }
-                }
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-
-            try {
-                if (getPassword() != null) {
-                    try {
-                        connectOptions.setPassword(getPassword());
-                    } catch (Exception e) {
-                        log.error("Error setting password for PostgreSQL connection", e);
-                    }
-                }
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-
-            // Configure pool options
-
-            PoolOptions poolOptions;
-            try {
-                poolOptions = new PoolOptions();
-            } catch (Exception e) {
-                log.error("Error creating PoolOptions", e);
-                return null;
-            }
-
-            // Set pool size limits
-            if (getMaxPoolSize() != null) {
-                try {
-                    poolOptions.setMaxSize(getMaxPoolSize());
-                } catch (Exception e) {
-                    log.error("Error setting max pool size", e);
-                }
-            }
-
-            // Min size not supported on all Vert.x versions used by this codebase
-
-            // Idle timeout: ConnectionBaseInfo.getMaxLifeTime() is expressed in seconds
-            if (getMaxLifeTime() != null && getMaxLifeTime() > 0) {
-                try {
-                    poolOptions.setIdleTimeout(getMaxLifeTime());
-                    poolOptions.setIdleTimeoutUnit(TimeUnit.SECONDS);
-                } catch (Throwable t) {
-                    log.debug("Idle timeout options not supported on this Vert.x version, skipping");
-                }
-            }
-
-            // Share pool across Vert.x contexts and give it a stable name so HR can reuse the same pool
-            try {
-                poolOptions.setShared(true);
-            } catch (Throwable t) {
-                log.debug("Vert.x PoolOptions.setShared not available, skipping");
-            }
-
-            try {
-                String poolName = getPersistenceUnitName();
-                if (poolName == null || poolName.isBlank()) {
-                    poolName = "DefaultPersistenceUnit";
-                }
-                // Name the pool so it is reused across contexts when the same name is requested
-                // This helps Hibernate Reactive pick up the same underlying pool when configured with the same name
-                PoolOptions.class.getMethod("setName", String.class).invoke(poolOptions, poolName);
-                log.info(
-                        "[DB-POOL] Using shared named pool='{}' maxSize={} for PostgreSQL", poolName, getMaxPoolSize());
-            } catch (NoSuchMethodException e) {
-                log.debug("Vert.x PoolOptions.setName not available on this version, continuing without explicit name");
-            } catch (Throwable t) {
-                log.warn("[DB-POOL] Unable to set pool name due to: {}", t.toString());
-            }
-
-            // Create the shared Pool and return it (Pool implements SqlClient producer)
-            try {
-                return Pool.pool(vertx, connectOptions, poolOptions);
-            } catch (Exception e) {
-                log.error("Error creating PostgreSQL Pool", e);
-                return null;
-            }
-        } catch (Exception e) {
-            log.error("Error creating PostgreSQL SqlClient", e);
+            log.debug("Creating PostgreSQL pool for persistence unit '{}'", getPersistenceUnitName());
+            return Pool.pool(vertx, configureConnectOptions(), createPoolOptions());
+        } catch (RuntimeException failure) {
+            log.error("Error creating PostgreSQL SQL client", failure);
             return null;
+        }
+    }
+
+    private PgConnectOptions configureConnectOptions() {
+        PgConnectOptions options = createConnectOptions();
+        options.setReconnectAttempts(30);
+        options.setReconnectInterval(1500);
+        options.setCachePreparedStatements(true);
+        apply(getServerName(), "host", options::setHost);
+        apply(getPort(), "port", port -> options.setPort(Integer.parseInt(port)));
+        apply(getDatabaseName(), "database", options::setDatabase);
+        apply(getUsername(), "user", options::setUser);
+        apply(getPassword(), "password", options::setPassword);
+        return options;
+    }
+
+    private PoolOptions createPoolOptions() {
+        var options = new PoolOptions();
+        apply(getMaxPoolSize(), "max pool size", options::setMaxSize);
+        Integer lifetime = getMaxLifeTime();
+        if (lifetime != null && lifetime > 0) {
+            options.setIdleTimeout(lifetime).setIdleTimeoutUnit(TimeUnit.SECONDS);
+        }
+        String name = getPersistenceUnitName();
+        return options.setShared(true).setName(name == null || name.isBlank() ? "DefaultPersistenceUnit" : name);
+    }
+
+    private static <T> void apply(T value, String property, Consumer<T> setter) {
+        if (value == null) return;
+        try {
+            setter.accept(value);
+        } catch (RuntimeException failure) {
+            log.error("Error setting {} for PostgreSQL connection", property, failure);
         }
     }
 }

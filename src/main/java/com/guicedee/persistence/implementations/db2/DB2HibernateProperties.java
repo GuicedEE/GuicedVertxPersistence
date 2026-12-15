@@ -1,5 +1,7 @@
 package com.guicedee.persistence.implementations.db2;
 
+import static org.hibernate.cfg.JdbcSettings.DIALECT;
+
 import com.guicedee.persistence.IPropertiesEntityManagerReader;
 import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 
@@ -28,8 +30,8 @@ public class DB2HibernateProperties implements IPropertiesEntityManagerReader<DB
         Map<String, String> props = new HashMap<>();
 
         // Set DB2 dialect if not already set
-        if (!incomingProperties.containsKey("hibernate.dialect")) {
-            incomingProperties.put("hibernate.dialect", "org.hibernate.dialect.DB2Dialect");
+        if (!incomingProperties.containsKey(DIALECT)) {
+            incomingProperties.put(DIALECT, "org.hibernate.dialect.DB2Dialect");
         }
 
         // Set other DB2-specific properties
@@ -117,7 +119,7 @@ public class DB2HibernateProperties implements IPropertiesEntityManagerReader<DB
         }
 
         // Check the dialect
-        String dialect = props.getProperty("hibernate.dialect");
+        String dialect = props.getProperty(DIALECT);
         if (dialect != null && dialect.contains("DB2")) {
             return true;
         }

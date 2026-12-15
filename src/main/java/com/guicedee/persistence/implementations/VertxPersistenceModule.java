@@ -63,147 +63,57 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
      */
     @Override
     protected void configure() {
-        // Find all concrete classes that extend DatabaseModule and package-level EntityManager annotations
-        Set<String> processedEntityManagers = new HashSet<>();
-        Map<String, ConnectionBaseInfo> localConnectionInfoMap = new HashMap<>();
-        ConnectionBaseInfo defaultConnectionInfo = null;
-        JtaPersistModule defaultModule = null;
-
-        // Now process all the ConnectionBaseInfo objects from the connectionModules map
-        log.debug("📋 Processing ConnectionBaseInfo objects from connectionModules map");
-        for (Map.Entry<ConnectionBaseInfo, JtaPersistModule> entry : connectionModules.entrySet()) {
-            ConnectionBaseInfo connectionInfo = entry.getKey();
-            JtaPersistModule module = entry.getValue();
-            String emName = connectionInfo.getPersistenceUnitName();
-
-            // Check if this entity manager name is already in use by a different module
-            if (packageNamesByEntityManager.containsKey(emName)) {
-                String existingPackage = packageNamesByEntityManager.get(emName);
-                String currentPackage = module.getClass().getPackage().getName();
-
-                // If the package is different, it's a duplicate
-                if (!existingPackage.equals(currentPackage)) {
-                    throw new IllegalStateException(
-                            "Duplicate EntityManager annotation value '" + emName + "' found in package '"
-                                    + currentPackage + "'. Already defined in package '" + existingPackage + "'.");
-                }
-            } else {
-                // Store the package name for this entity manager
-                packageNamesByEntityManager.put(
-                        emName, module.getClass().getPackage().getName());
-            }
-
-            if (!processedEntityManagers.contains(emName)) {
-                processedEntityManagers.add(emName);
-                localConnectionInfoMap.put(emName, connectionInfo);
-
-                // Install the module
-                install(module);
-
-                // If this is the first module or it's marked as default, use it as the default
-                if (defaultConnectionInfo == null || connectionInfo.isDefaultConnection()) {
-                    defaultConnectionInfo = connectionInfo;
-                    defaultModule = module;
-                }
-            }
-        }
-
-        // Process package-level annotations for EntityManager
-        log.debug("📋 Processing package-level EntityManager annotations");
-        for (var entry : discoverPackageEntityManagers().entrySet()) {
-            EntityManager emAnno = entry.getValue();
-            String emName = com.guicedee.client.Environment.resolveAnnotationValue(emAnno.value());
-            log.info("🔍 Found package-level EntityManager annotation: {} with value: {}", entry.getKey(), emName);
-
-            // Check if this entity manager name is already in use
-            if (!entityManagerAnnotations.containsKey(emName)) {
-                throw new IllegalStateException("No Database Module EntityManager annotation value '" + emName
-                        + "' found in package info'" + entry.getKey()
-                        + "'. Please define a database module with the EntityManager annotation.");
-            }
-            entityManagerAnnotations.put(emName, emAnno);
-            packageNamesByEntityManager.put(emName, entry.getKey());
-        }
-
-        // If no EntityManager annotations or DatabaseModules were found, use the default package
-        if (processedEntityManagers.isEmpty()) {
+        ConnectionBaseInfo defaultConnection = installPersistenceModules();
+        registerPackageEntityManagers();
+        if (defaultConnection == null) {
             throw new IllegalStateException(
                     "No EntityManager annotations or DatabaseModules found, using default package");
         }
 
-        // Ensure we have a default entity manager
-        if (defaultConnectionInfo == null && !processedEntityManagers.isEmpty()) {
-            // Use the first one as default if none was marked as default
-            String firstEmName = processedEntityManagers.iterator().next();
+        defaultConnection.setDefaultConnection(true);
+        var defaultKey = Key.get(jakarta.persistence.EntityManager.class,
+                Names.named(defaultConnection.getPersistenceUnitName()));
+        bind(jakarta.persistence.EntityManager.class).to(defaultKey);
+        bind(jakarta.persistence.EntityManager.class).annotatedWith(EntityManager.class).to(defaultKey);
+    }
 
-            // Check if we already have a ConnectionBaseInfo for this entity manager
-            ConnectionBaseInfo connectionInfo = localConnectionInfoMap.get(firstEmName);
-            if (connectionInfo == null) {
-                // If not, check if it exists in the static map
-                connectionInfo = getConnectionInfoByEntityManager(firstEmName);
-                if (connectionInfo == null) {
-                    // If still not found, create a new one
-                    connectionInfo = createConnectionInfo(firstEmName);
-                }
-                localConnectionInfoMap.put(firstEmName, connectionInfo);
+    private ConnectionBaseInfo installPersistenceModules() {
+        Set<String> installed = new HashSet<>();
+        ConnectionBaseInfo defaultConnection = null;
+        for (var entry : connectionModules.entrySet()) {
+            ConnectionBaseInfo connection = entry.getKey();
+            JtaPersistModule module = entry.getValue();
+            String name = connection.getPersistenceUnitName();
+            registerModulePackage(name, module.getClass().getPackageName());
+            if (installed.add(name)) {
+                install(module);
+                if (defaultConnection == null || connection.isDefaultConnection()) defaultConnection = connection;
             }
+        }
+        return defaultConnection;
+    }
 
-            // Get the EntityManager annotation for this entity manager
-            EntityManager emAnno = entityManagerAnnotations.get(firstEmName);
-            if (emAnno == null) {
-                // If no EntityManager annotation exists, create a default one
-                emAnno = new EntityManager() {
-                    @Override
-                    public Class<? extends Annotation> annotationType() {
-                        return EntityManager.class;
-                    }
+    private static void registerModulePackage(String name, String currentPackage) {
+        String previousPackage = packageNamesByEntityManager.putIfAbsent(name, currentPackage);
+        if (previousPackage != null && !previousPackage.equals(currentPackage)) {
+            throw new IllegalStateException("Duplicate EntityManager annotation value '" + name
+                    + "' found in package '" + currentPackage + "'. Already defined in package '" + previousPackage + "'.");
+        }
+    }
 
-                    @Override
-                    public String value() {
-                        return firstEmName;
-                    }
-
-                    @Override
-                    public boolean allClasses() {
-                        return true;
-                    }
-
-                    @Override
-                    public boolean defaultEm() {
-                        return true;
-                    }
-                };
-
-                entityManagerAnnotations.put(firstEmName, emAnno);
-                packageNamesByEntityManager.put(firstEmName, "default");
+    private static void registerPackageEntityManagers() {
+        for (var entry : discoverPackageEntityManagers().entrySet()) {
+            EntityManager annotation = entry.getValue();
+            String name = com.guicedee.client.Environment.resolveAnnotationValue(annotation.value());
+            log.info("Found package-level EntityManager annotation in {} with value {}", entry.getKey(), name);
+            if (!entityManagerAnnotations.containsKey(name)) {
+                throw new IllegalStateException("No Database Module EntityManager annotation value '" + name
+                        + "' found in package info'" + entry.getKey()
+                        + "'. Please define a database module with the EntityManager annotation.");
             }
-
-            defaultModule = createAndBindModule(connectionInfo, emAnno);
-            defaultConnectionInfo = connectionInfo;
+            entityManagerAnnotations.put(name, annotation);
+            packageNamesByEntityManager.put(name, entry.getKey());
         }
-
-        // Bind the default EntityManager for @Inject @EntityManager EntityManager
-        if (defaultModule != null) {
-            defaultConnectionInfo.setDefaultConnection(true);
-            bind(jakarta.persistence.EntityManager.class)
-                    .to(Key.get(
-                            jakarta.persistence.EntityManager.class,
-                            Names.named(defaultConnectionInfo.getPersistenceUnitName())));
-
-            // Bind the default UnitOfWork for @Inject @EntityManager UnitOfWork
-            /*bind(UnitOfWork.class)
-            .to(Key.get(UnitOfWork.class, Names.named(defaultConnectionInfo.getPersistenceUnitName())));*/
-        }
-        bind(jakarta.persistence.EntityManager.class)
-                .annotatedWith(EntityManager.class)
-                .to(Key.get(
-                        jakarta.persistence.EntityManager.class,
-                        Names.named(defaultConnectionInfo.getPersistenceUnitName())));
-
-        // Bind the default UnitOfWork for @Inject @EntityManager UnitOfWork
-        /*        bind(UnitOfWork.class)
-        .annotatedWith(EntityManager.class)
-        .to(Key.get(UnitOfWork.class, Names.named(defaultConnectionInfo.getPersistenceUnitName())));*/
     }
 
     /** Registered package metadata takes precedence over the convenience scan. */
@@ -254,95 +164,7 @@ public class VertxPersistenceModule extends AbstractModule implements IGuiceModu
      */
     private static boolean getAnnotationDefaultEm(AnnotationInfo annotationInfo) {
         Object defaultEm = annotationInfo.getParameterValues().getValue("defaultEm");
-        return defaultEm != null ? Boolean.parseBoolean(defaultEm.toString()) : true;
-    }
-
-    /**
-     * Retrieves a ConnectionBaseInfo for the specified persistence unit name.
-     * This method checks if a ConnectionBaseInfo with the given name already exists,
-     * and if so, returns it. If not found, it throws an exception as the ConnectionBaseInfo
-     * should have been created during the module configuration.
-     *
-     * @param persistenceUnitName The name of the persistence unit
-     * @return The ConnectionBaseInfo for the specified persistence unit
-     * @throws IllegalStateException if no ConnectionBaseInfo exists for the given persistence unit name
-     */
-    private ConnectionBaseInfo createConnectionInfo(String persistenceUnitName) {
-        // Check if we already have a ConnectionBaseInfo for this persistence unit
-        ConnectionBaseInfo connectionInfo = getConnectionInfoByEntityManager(persistenceUnitName);
-        if (connectionInfo == null) {
-            throw new IllegalStateException("No ConnectionBaseInfo found for persistence unit: " + persistenceUnitName
-                    + ". ConnectionBaseInfo should be created during module configuration.");
-        }
-
-        // Ensure SqlClient is populated in the map if not already
-        if (!sqlClientMap.containsKey(persistenceUnitName)) {
-            SqlClient sqlClient = connectionInfo.toPooledDatasource();
-            if (sqlClient != null) {
-                sqlClientMap.put(persistenceUnitName, sqlClient);
-            }
-        }
-
-        return connectionInfo;
-    }
-
-    /**
-     * Creates and binds a JtaPersistModule for the given ConnectionBaseInfo and EntityManager annotation.
-     *
-     * @param connectionInfo The ConnectionBaseInfo to use
-     * @param emAnno         The EntityManager annotation to use
-     * @return The created JtaPersistModule
-     */
-    private JtaPersistModule createAndBindModule(ConnectionBaseInfo connectionInfo, EntityManager emAnno) {
-        JtaPersistModule module = new JtaPersistModule(connectionInfo.getPersistenceUnitName(), connectionInfo, emAnno);
-
-        install(module);
-        connectionModules.put(connectionInfo, module);
-
-        return module;
-    }
-
-    /**
-     * Creates and binds a JtaPersistModule for the given ConnectionBaseInfo.
-     * This method looks up the EntityManager annotation from the entityManagerAnnotations map.
-     * If no EntityManager annotation is found, it creates a default one.
-     *
-     * @param connectionInfo The ConnectionBaseInfo to use
-     * @return The created JtaPersistModule
-     */
-    private JtaPersistModule createAndBindModule(ConnectionBaseInfo connectionInfo) {
-        String persistenceUnitName = connectionInfo.getPersistenceUnitName();
-        EntityManager emAnno = entityManagerAnnotations.get(persistenceUnitName);
-
-        if (emAnno == null) {
-            // Create a default EntityManager annotation
-            emAnno = new EntityManager() {
-                @Override
-                public Class<? extends Annotation> annotationType() {
-                    return EntityManager.class;
-                }
-
-                @Override
-                public String value() {
-                    return persistenceUnitName;
-                }
-
-                @Override
-                public boolean allClasses() {
-                    return true;
-                }
-
-                @Override
-                public boolean defaultEm() {
-                    return persistenceUnitName.equals(DEFAULT_PACKAGE);
-                }
-            };
-
-            // Store the annotation for future use
-            entityManagerAnnotations.put(persistenceUnitName, emAnno);
-        }
-
-        return createAndBindModule(connectionInfo, emAnno);
+        return defaultEm == null || Boolean.parseBoolean(defaultEm.toString());
     }
 
     /**

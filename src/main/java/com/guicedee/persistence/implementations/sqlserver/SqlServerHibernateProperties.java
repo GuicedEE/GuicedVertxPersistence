@@ -1,5 +1,7 @@
 package com.guicedee.persistence.implementations.sqlserver;
 
+import static org.hibernate.cfg.JdbcSettings.DIALECT;
+
 import com.guicedee.persistence.IPropertiesEntityManagerReader;
 import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 
@@ -13,6 +15,9 @@ import java.util.Properties;
  * for Hibernate when using SQL Server.
  */
 public class SqlServerHibernateProperties implements IPropertiesEntityManagerReader<SqlServerHibernateProperties> {
+
+    private static final String SQL_SERVER = "sqlserver";
+    private static final String MSSQL = "mssql";
 
     /**
      * Process the properties for SQL Server.
@@ -28,8 +33,8 @@ public class SqlServerHibernateProperties implements IPropertiesEntityManagerRea
         Map<String, String> props = new HashMap<>();
 
         // Set SQL Server dialect if not already set
-        if (!incomingProperties.containsKey("hibernate.dialect")) {
-            incomingProperties.put("hibernate.dialect", "org.hibernate.dialect.SQLServerDialect");
+        if (!incomingProperties.containsKey(DIALECT)) {
+            incomingProperties.put(DIALECT, "org.hibernate.dialect.SQLServerDialect");
         }
 
         // Set other SQL Server-specific properties
@@ -102,18 +107,18 @@ public class SqlServerHibernateProperties implements IPropertiesEntityManagerRea
 
         // Check the driver class
         String driverClass = props.getProperty("hibernate.connection.driver_class");
-        if (driverClass != null && (driverClass.contains("sqlserver") || driverClass.contains("mssql"))) {
+        if (driverClass != null && (driverClass.contains(SQL_SERVER) || driverClass.contains(MSSQL))) {
             return true;
         }
 
         // Check the connection URL
         String url = props.getProperty("hibernate.connection.url");
-        if (url != null && (url.contains("sqlserver") || url.contains("mssql"))) {
+        if (url != null && (url.contains(SQL_SERVER) || url.contains(MSSQL))) {
             return true;
         }
 
         // Check the dialect
-        String dialect = props.getProperty("hibernate.dialect");
+        String dialect = props.getProperty(DIALECT);
         if (dialect != null && (dialect.contains("SQLServer") || dialect.contains("MSSQLServer"))) {
             return true;
         }
@@ -121,8 +126,8 @@ public class SqlServerHibernateProperties implements IPropertiesEntityManagerRea
         // Check if we're using a SQL Server connection
         String persistenceUnitName = persistenceUnit.getName();
         return persistenceUnitName != null
-                && (persistenceUnitName.toLowerCase().contains("sqlserver")
-                        || persistenceUnitName.toLowerCase().contains("mssql"));
+                && (persistenceUnitName.toLowerCase().contains(SQL_SERVER)
+                        || persistenceUnitName.toLowerCase().contains(MSSQL));
     }
 
     /**

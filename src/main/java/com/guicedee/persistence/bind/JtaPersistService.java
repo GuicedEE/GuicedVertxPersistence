@@ -31,6 +31,8 @@ import org.hibernate.reactive.provider.internal.ReactiveEntityManagerFactoryBuil
 import com.guicedee.persistence.implementations.PersistenceDiagnostics;
 
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
 import java.util.Map;
 
 /**
@@ -38,6 +40,8 @@ import java.util.Map;
  */
 @Log4j2
 public class JtaPersistService implements PersistService {
+
+    private static final String VERTX_POOL = "hibernate.vertx.pool";
     private final String persistenceUnitName;
     private final PersistenceUnitDescriptor descriptor;
 
@@ -63,14 +67,22 @@ public class JtaPersistService implements PersistService {
         sessionFactoryProvider = new SessionFactoryProvider(this);
     }
 
-    private volatile EntityManagerFactory emFactory;
-    private volatile Mutiny.SessionFactory sessionFactory;
+    private EntityManagerFactory emFactory;
+    private Mutiny.SessionFactory sessionFactory;
+
+    private synchronized EntityManagerFactory entityManagerFactory() {
+        return emFactory;
+    }
+
+    private synchronized Mutiny.SessionFactory sessionFactory() {
+        return sessionFactory;
+    }
 
     @Getter
     private final Provider<Mutiny.SessionFactory> sessionFactoryProvider;
 
-    private java.util.concurrent.CompletableFuture<Void> starting;
-    private java.util.concurrent.CompletableFuture<Void> stopping;
+    private CompletableFuture<Void> starting;
+    private CompletableFuture<Void> stopping;
     private boolean stopRequested;
 
     /** One subscribed factory creation, with stop/start races resolved before readiness. */
@@ -79,50 +91,62 @@ public class JtaPersistService implements PersistService {
         return Uni.createFrom().completionStage(this::startOnce);
     }
 
-    private synchronized java.util.concurrent.CompletableFuture<Void> startOnce() {
+    private synchronized CompletableFuture<Void> startOnce() {
         if (stopRequested)
-            return java.util.concurrent.CompletableFuture.failedFuture(
+            return CompletableFuture.failedFuture(
                     new IllegalStateException("Persistence is stopped"));
         if (starting != null) return starting;
-        starting = new java.util.concurrent.CompletableFuture<>();
-        Runnable initialize = () -> {
-            try {
-                EntityManagerFactory created = createFactory();
-                synchronized (this) {
-                    emFactory = created;
-                }
-                Mutiny.SessionFactory reactive = created.unwrap(Mutiny.SessionFactory.class);
-                synchronized (this) {
-                    sessionFactory = reactive;
-                    if (stopRequested)
-                        starting.completeExceptionally(new IllegalStateException("Persistence stopped during startup"));
-                    else starting.complete(null);
-                }
-            } catch (Throwable failed) {
-                try {
-                    closeFactory();
-                } catch (Throwable cleanup) {
-                    failed.addSuppressed(cleanup);
-                }
-                starting.completeExceptionally(failed);
-            }
-        };
-        var context = io.vertx.core.Vertx.currentContext();
-        if (context != null) {
-            try {
-                context.executeBlocking(
-                                () -> {
-                                    initialize.run();
-                                    return null;
-                                },
-                                false)
-                        .onFailure(starting::completeExceptionally);
-            } catch (Throwable failed) {
-                starting.completeExceptionally(failed);
-            }
-        } else Thread.ofVirtual().name("guicedee-persistence-start").start(initialize);
+        starting = new CompletableFuture<>();
+        runStartup().whenComplete((ignored, failure) -> completeStartup(failure));
         return starting;
     }
+
+    private CompletionStage<Void> runStartup() {
+        var context = io.vertx.core.Vertx.currentContext();
+        try {
+            if (context == null) {
+                return CompletableFuture.runAsync(this::initializeFactory,
+                        Thread.ofVirtual().name("guicedee-persistence-start")::start);
+            }
+            // Complete on the worker even if a synchronous provider is waiting on this context.
+            return CompletableFuture.runAsync(this::initializeFactory, task -> context.executeBlocking(() -> {
+                task.run();
+                return null;
+            }, false).onFailure(starting::completeExceptionally));
+        } catch (RuntimeException failure) {
+            return CompletableFuture.failedFuture(failure);
+        }
+    }
+
+    private void initializeFactory() {
+        EntityManagerFactory created = createFactory();
+        synchronized (this) {
+            emFactory = created;
+        }
+        Mutiny.SessionFactory reactive = created.unwrap(Mutiny.SessionFactory.class);
+        synchronized (this) {
+            sessionFactory = reactive;
+        }
+    }
+
+    private void completeStartup(Throwable failure) {
+        if (failure != null) {
+            CompletableFuture.completedFuture(null).thenRun(this::closeFactory)
+                    .whenComplete((ignored, cleanupFailure) -> {
+                        if (cleanupFailure != null && cleanupFailure != failure) failure.addSuppressed(cleanupFailure);
+                        starting.completeExceptionally(failure);
+                    });
+            return;
+        }
+        synchronized (this) {
+            if (stopRequested) {
+                starting.completeExceptionally(new IllegalStateException("Persistence stopped during startup"));
+            } else {
+                starting.complete(null);
+            }
+        }
+    }
+
     /** Reuse the normal builder without publishing or replacing a configured persistence service. */
     public static EntityManagerFactory openAdditionalReactiveFactory(
             String persistenceUnitName, Map<?, ?> properties, PersistenceUnitDescriptor descriptor) {
@@ -131,7 +155,7 @@ public class JtaPersistService implements PersistService {
                 || !ReactivePersistenceProvider.class.getName().equals(descriptor.getProviderClassName())
                 || properties.containsKey("jakarta.persistence.provider")
                 || properties.containsKey("javax.persistence.provider")
-                || !(properties.get("hibernate.vertx.pool") instanceof io.vertx.sqlclient.Pool)
+                || !(properties.get(VERTX_POOL) instanceof io.vertx.sqlclient.Pool)
                 || !Boolean.FALSE.equals(properties.get("hibernate.vertx.pool.shared")))
             throw new IllegalArgumentException("Unexpected additional reactive descriptor or provider override");
         return new JtaPersistService(persistenceUnitName, properties, descriptor).createFactory();
@@ -146,8 +170,8 @@ public class JtaPersistService implements PersistService {
             properties.putIfAbsent(AccessorSettings.ACCESSOR_STRATEGY,
                     System.getProperty(AccessorSettings.ACCESSOR_STRATEGY, "reflection"));
         }
-        if (properties.containsKey("hibernate.vertx.pool")) {
-            if (!(properties.get("hibernate.vertx.pool") instanceof io.vertx.sqlclient.Pool)
+        if (properties.containsKey(VERTX_POOL)) {
+            if (!(properties.get(VERTX_POOL) instanceof io.vertx.sqlclient.Pool)
                     || properties.containsKey("hibernate.vertx.pool.class"))
                 throw new IllegalArgumentException("Invalid or conflicting shared Vertx SQL pool configuration");
             // Hibernate accepts a ReactiveConnectionPool through pool.class, not a raw Vertx pool.
@@ -191,20 +215,11 @@ public class JtaPersistService implements PersistService {
         return Uni.createFrom().completionStage(this::stopOnce);
     }
 
-    private synchronized java.util.concurrent.CompletableFuture<Void> stopOnce() {
+    private synchronized CompletableFuture<Void> stopOnce() {
         if (stopping != null) return stopping;
-        stopping = new java.util.concurrent.CompletableFuture<>();
-        var startup = starting == null ? java.util.concurrent.CompletableFuture.<Void>completedFuture(null) : starting;
-        startup.whenComplete((ignored, failedStartup) -> Thread.ofVirtual()
-                .name("guicedee-persistence-stop")
-                .start(() -> {
-                    try {
-                        closeFactory();
-                        stopping.complete(null);
-                    } catch (Throwable failed) {
-                        stopping.completeExceptionally(failed);
-                    }
-                }));
+        var startup = starting == null ? CompletableFuture.<Void>completedFuture(null) : starting;
+        stopping = startup.handle((ignored, failure) -> null)
+                .thenRunAsync(this::closeFactory, Thread.ofVirtual().name("guicedee-persistence-stop")::start);
         return stopping;
     }
 
@@ -249,10 +264,11 @@ public class JtaPersistService implements PersistService {
             log.trace(
                     "📋 Provider requested EntityManagerFactory for persistence unit: '{}'",
                     emProvider.persistenceUnitName);
-            assert null != emProvider.emFactory
+            EntityManagerFactory factory = emProvider.entityManagerFactory();
+            assert factory != null
                     : "EntityManagerFactory is null for persistence unit: " + emProvider.persistenceUnitName;
             log.trace("📤 Providing EntityManagerFactory for persistence unit: '{}'", emProvider.persistenceUnitName);
-            return emProvider.emFactory;
+            return factory;
         }
     }
     /**
@@ -283,13 +299,15 @@ public class JtaPersistService implements PersistService {
             log.trace(
                     "📋 Provider requested SessionFactoryProvider for persistence unit: '{}'",
                     emProvider.persistenceUnitName);
-            if (emProvider.sessionFactory == null) {
+            Mutiny.SessionFactory factory = emProvider.sessionFactory();
+            if (factory == null) {
                 emProvider.start().await().atMost(Duration.ofMinutes(2));
+                factory = emProvider.sessionFactory();
             }
-            assert null != emProvider.sessionFactory
+            assert factory != null
                     : "SessionFactoryProvider is null for persistence unit: " + emProvider.persistenceUnitName;
             log.trace("📤 Providing SessionFactoryProvider for persistence unit: '{}'", emProvider.persistenceUnitName);
-            return emProvider.sessionFactory;
+            return factory;
         }
     }
 }

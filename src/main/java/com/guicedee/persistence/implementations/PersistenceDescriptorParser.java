@@ -38,6 +38,8 @@ import static javax.xml.stream.XMLStreamConstants.*;
  */
 public final class PersistenceDescriptorParser {
     private static final String NAMESPACE = "https://jakarta.ee/xml/ns/persistence";
+    private static final String CLASS_ELEMENT = "class";
+    private static final String PROPERTIES_ELEMENT = "properties";
 
     private PersistenceDescriptorParser() {}
 
@@ -74,13 +76,7 @@ public final class PersistenceDescriptorParser {
                 }
                 var reader = factory.createXMLStreamReader(new ByteArrayInputStream(bytes));
                 try {
-                    if (!fallback) {
-                        try {
-                            readDocument(reader, url, units);
-                        } catch (UnsupportedDescriptor | IllegalArgumentException unsupported) {
-                            fallback = true;
-                        }
-                    }
+                    fallback = fallback || requiresFallback(reader, url, units);
                     // Validate the entire document and every resource, even after discovering an
                     // unsupported grammar or when the original parser was explicitly selected.
                     while (reader.hasNext()) secureNext(reader);
@@ -95,12 +91,23 @@ public final class PersistenceDescriptorParser {
         }
     }
 
+    private static boolean requiresFallback(
+            XMLStreamReader reader, URL url, Map<String, PersistenceUnitDescriptor> units) throws XMLStreamException {
+        try {
+            readDocument(reader, url, units);
+            return false;
+        } catch (UnsupportedDescriptor | IllegalArgumentException unsupported) {
+            return true;
+        }
+    }
+
     private static int maximumDescriptorBytes() {
         String configured = Environment.getSystemPropertyOrEnvironment("GUICEDEE_PERSISTENCE_XML_MAX_BYTES", "8388608");
         try {
             int limit = Integer.parseInt(configured);
             if (limit > 0 && limit < Integer.MAX_VALUE) return limit;
         } catch (NumberFormatException ignored) {
+            // Report the same configuration error for nonnumeric and out-of-range values.
         }
         throw new PersistenceException(
                 "GUICEDEE_PERSISTENCE_XML_MAX_BYTES must be a positive integer below 2147483647");
@@ -114,7 +121,9 @@ public final class PersistenceDescriptorParser {
             protected URLConnection openConnection(URL url) {
                 return new URLConnection(url) {
                     @Override
-                    public void connect() {}
+                    public void connect() {
+                        // The captured bytes are already available in memory.
+                    }
 
                     @Override
                     public InputStream getInputStream() {
@@ -181,24 +190,24 @@ public final class PersistenceDescriptorParser {
             int next = switch (name) {
                 case "description" -> 1;
                 case "provider" -> 2;
-                case "class" -> 3;
+                case CLASS_ELEMENT -> 3;
                 case "exclude-unlisted-classes" -> 4;
                 case "shared-cache-mode" -> 5;
                 case "validation-mode" -> 6;
-                case "properties" -> 7;
+                case PROPERTIES_ELEMENT -> 7;
                 default -> throw new UnsupportedDescriptor();
             };
-            require(next >= order && ("class".equals(name) || seen.add(name)));
+            require(next >= order && (CLASS_ELEMENT.equals(name) || seen.add(name)));
             order = next;
             attributes(reader, Set.of(), false);
-            if ("properties".equals(name)) {
+            if (PROPERTIES_ELEMENT.equals(name)) {
                 readProperties(reader, unit);
                 continue;
             }
             String value = reader.getElementText();
             switch (name) {
                 case "provider" -> unit.setProviderClassName(value);
-                case "class" -> unit.addClasses(List.of(value));
+                case CLASS_ELEMENT -> unit.addClasses(List.of(value));
                 case "exclude-unlisted-classes" -> {
                     String booleanValue = value.trim();
                     require(Set.of("true", "false", "1", "0").contains(booleanValue));
@@ -227,7 +236,7 @@ public final class PersistenceDescriptorParser {
             unit.getProperties().put(name, value);
             count++;
         }
-        element(reader, "properties");
+        element(reader, PROPERTIES_ELEMENT);
         require(count > 0);
     }
 

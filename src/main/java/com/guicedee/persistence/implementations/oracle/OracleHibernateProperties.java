@@ -1,5 +1,7 @@
 package com.guicedee.persistence.implementations.oracle;
 
+import static org.hibernate.cfg.JdbcSettings.DIALECT;
+
 import com.guicedee.persistence.IPropertiesEntityManagerReader;
 import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 
@@ -13,6 +15,8 @@ import java.util.Properties;
  * for Hibernate when using Oracle.
  */
 public class OracleHibernateProperties implements IPropertiesEntityManagerReader<OracleHibernateProperties> {
+
+    private static final String ORACLE = "oracle";
 
     /**
      * Process the properties for Oracle.
@@ -28,8 +32,8 @@ public class OracleHibernateProperties implements IPropertiesEntityManagerReader
         Map<String, String> props = new HashMap<>();
 
         // Set Oracle dialect if not already set
-        if (!incomingProperties.containsKey("hibernate.dialect")) {
-            incomingProperties.put("hibernate.dialect", "org.hibernate.dialect.OracleDialect");
+        if (!incomingProperties.containsKey(DIALECT)) {
+            incomingProperties.put(DIALECT, "org.hibernate.dialect.OracleDialect");
         }
 
         // Set other Oracle-specific properties
@@ -106,25 +110,25 @@ public class OracleHibernateProperties implements IPropertiesEntityManagerReader
 
         // Check the driver class
         String driverClass = props.getProperty("hibernate.connection.driver_class");
-        if (driverClass != null && driverClass.contains("oracle")) {
+        if (driverClass != null && driverClass.contains(ORACLE)) {
             return true;
         }
 
         // Check the connection URL
         String url = props.getProperty("hibernate.connection.url");
-        if (url != null && url.contains("oracle")) {
+        if (url != null && url.contains(ORACLE)) {
             return true;
         }
 
         // Check the dialect
-        String dialect = props.getProperty("hibernate.dialect");
+        String dialect = props.getProperty(DIALECT);
         if (dialect != null && dialect.contains("Oracle")) {
             return true;
         }
 
         // Check if we're using an Oracle connection
         String persistenceUnitName = persistenceUnit.getName();
-        return persistenceUnitName != null && persistenceUnitName.toLowerCase().contains("oracle");
+        return persistenceUnitName != null && persistenceUnitName.toLowerCase().contains(ORACLE);
     }
 
     /**

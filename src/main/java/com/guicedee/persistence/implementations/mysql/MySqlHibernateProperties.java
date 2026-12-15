@@ -1,5 +1,7 @@
 package com.guicedee.persistence.implementations.mysql;
 
+import static org.hibernate.cfg.JdbcSettings.DIALECT;
+
 import com.guicedee.persistence.IPropertiesEntityManagerReader;
 import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 
@@ -13,6 +15,9 @@ import java.util.Properties;
  * for Hibernate when using MySQL.
  */
 public class MySqlHibernateProperties implements IPropertiesEntityManagerReader<MySqlHibernateProperties> {
+
+    private static final String MARIADB = "mariadb";
+    private static final String MYSQL = "mysql";
 
     /**
      * Process the properties for MySQL.
@@ -28,8 +33,8 @@ public class MySqlHibernateProperties implements IPropertiesEntityManagerReader<
         Map<String, String> props = new HashMap<>();
 
         // Set MySQL dialect if not already set
-        if (!incomingProperties.containsKey("hibernate.dialect")) {
-            incomingProperties.put("hibernate.dialect", "org.hibernate.dialect.MySQLDialect");
+        if (!incomingProperties.containsKey(DIALECT)) {
+            incomingProperties.put(DIALECT, "org.hibernate.dialect.MySQLDialect");
         }
 
         // Set other MySQL-specific properties
@@ -101,18 +106,18 @@ public class MySqlHibernateProperties implements IPropertiesEntityManagerReader<
 
         // Check the driver class
         String driverClass = props.getProperty("hibernate.connection.driver_class");
-        if (driverClass != null && (driverClass.contains("mysql") || driverClass.contains("mariadb"))) {
+        if (driverClass != null && (driverClass.contains(MYSQL) || driverClass.contains(MARIADB))) {
             return true;
         }
 
         // Check the connection URL
         String url = props.getProperty("hibernate.connection.url");
-        if (url != null && (url.contains("mysql") || url.contains("mariadb"))) {
+        if (url != null && (url.contains(MYSQL) || url.contains(MARIADB))) {
             return true;
         }
 
         // Check the dialect
-        String dialect = props.getProperty("hibernate.dialect");
+        String dialect = props.getProperty(DIALECT);
         if (dialect != null && (dialect.contains("MySQL") || dialect.contains("MariaDB"))) {
             return true;
         }
@@ -120,8 +125,8 @@ public class MySqlHibernateProperties implements IPropertiesEntityManagerReader<
         // Check if we're using a MySQL connection
         String persistenceUnitName = persistenceUnit.getName();
         return persistenceUnitName != null
-                && (persistenceUnitName.toLowerCase().contains("mysql")
-                        || persistenceUnitName.toLowerCase().contains("mariadb"));
+                && (persistenceUnitName.toLowerCase().contains(MYSQL)
+                        || persistenceUnitName.toLowerCase().contains(MARIADB));
     }
 
     /**

@@ -38,38 +38,30 @@ public class SystemEnvironmentVariablesPropertiesReader
     public Map<String, String> processProperties(
             PersistenceUnitDescriptor persistenceUnit, Properties incomingProperties) {
         for (String prop : incomingProperties.stringPropertyNames()) {
-            String value = incomingProperties.getProperty(prop);
-            if (value == null) {
-                continue;
-            }
-
-            // Process traditional ${property:defaultValue} format
-            if (value.contains("${")) {
-                // Environment.resolvePlaceholders handles ${VAR:-default} and ${VAR}
-                // It also handles recursion and multiple placeholders
-                String processedValue = com.guicedee.client.Environment.resolvePlaceholders(value);
-                if (!value.equals(processedValue)) {
-                    incomingProperties.put(prop, processedValue);
-                }
-                continue;
-            }
-
-            // Literal URLs (including previously resolved JDBC URLs) are not key:default expressions.
-            if (value.startsWith("jdbc:") || value.matches("[a-zA-Z][a-zA-Z0-9+.-]*://.*")) {
-                continue;
-            }
-
-            // Process direct property:defaultValue format
-            Matcher directMatcher = directPattern.matcher(value);
-            if (directMatcher.matches()) {
-                processDirectFormat(incomingProperties, prop, directMatcher);
-                continue;
-            }
-
-            // Process plain property (try both formats)
-            processPlainProperty(incomingProperties, prop, value);
+            resolveProperty(incomingProperties, prop);
         }
         return new HashMap<>();
+    }
+
+    private void resolveProperty(Properties properties, String property) {
+        String value = properties.getProperty(property);
+        if (value == null) return;
+
+        if (value.contains("${")) {
+            String resolved = com.guicedee.client.Environment.resolvePlaceholders(value);
+            if (!value.equals(resolved)) properties.put(property, resolved);
+            return;
+        }
+
+        // Literal URLs are not key:default expressions.
+        if (value.startsWith("jdbc:") || value.matches("[a-zA-Z][a-zA-Z0-9+.-]*://.*")) return;
+
+        Matcher directMatcher = directPattern.matcher(value);
+        if (directMatcher.matches()) {
+            processDirectFormat(properties, property, directMatcher);
+        } else {
+            processPlainProperty(properties, property, value);
+        }
     }
 
     /**

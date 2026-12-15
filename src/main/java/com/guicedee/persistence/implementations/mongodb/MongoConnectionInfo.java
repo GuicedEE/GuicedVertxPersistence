@@ -138,6 +138,24 @@ public class MongoConnectionInfo {
     public JsonObject toJsonConfig() {
         JsonObject config = new JsonObject();
 
+        addConnectionSettings(config);
+
+        config.put("db_name", databaseName);
+        config.put("useObjectId", useObjectId);
+        config.put("maxPoolSize", maxPoolSize);
+        config.put("minPoolSize", minPoolSize);
+
+        addTimeouts(config);
+        if (ssl) {
+            config.put("ssl", true);
+            config.put("trustAll", trustAll);
+        }
+
+        customProperties.forEach(config::put);
+        return config;
+    }
+
+    private void addConnectionSettings(JsonObject config) {
         if (connectionString != null && !connectionString.isEmpty()) {
             config.put("connection_string", connectionString);
         } else {
@@ -153,12 +171,9 @@ public class MongoConnectionInfo {
                 config.put("authSource", authSource);
             }
         }
+    }
 
-        config.put("db_name", databaseName);
-        config.put("useObjectId", useObjectId);
-        config.put("maxPoolSize", maxPoolSize);
-        config.put("minPoolSize", minPoolSize);
-
+    private void addTimeouts(JsonObject config) {
         if (maxIdleTimeMS > 0) {
             config.put("maxIdleTimeMS", maxIdleTimeMS);
         }
@@ -171,16 +186,5 @@ public class MongoConnectionInfo {
         if (socketTimeoutMS > 0) {
             config.put("socketTimeoutMS", socketTimeoutMS);
         }
-        if (ssl) {
-            config.put("ssl", true);
-            config.put("trustAll", trustAll);
-        }
-
-        // Add any custom properties
-        for (Map.Entry<String, Object> entry : customProperties.entrySet()) {
-            config.put(entry.getKey(), entry.getValue());
-        }
-
-        return config;
     }
 }

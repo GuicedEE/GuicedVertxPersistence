@@ -16,11 +16,7 @@
 package com.guicedee.persistence.bind;
 
 import com.google.inject.AbstractModule;
-import com.google.inject.matcher.AbstractMatcher;
-import com.google.inject.matcher.Matcher;
 import com.guicedee.persistence.PersistService;
-
-import java.lang.reflect.Method;
 
 /**
  * Install this module to add guice-persist library support for JPA persistence providers.
@@ -42,11 +38,4 @@ public abstract class PersistModule extends AbstractModule {
      * Contributes persistence-specific bindings such as EntityManagerFactory and services.
      */
     protected abstract void configurePersistence();
-
-    private static final Matcher<Method> NOT_OBJECT_METHOD = new AbstractMatcher<Method>() {
-        @Override
-        public boolean matches(Method m) {
-            return !Object.class.equals(m.getDeclaringClass());
-        }
-    };
 }

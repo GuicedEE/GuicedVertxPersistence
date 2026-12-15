@@ -5,6 +5,9 @@ import org.hibernate.bytecode.spi.BytecodeProvider;
 import org.hibernate.bytecode.enhance.spi.EnhancementEnvironment;
 import org.hibernate.bytecode.enhance.spi.EnhancementModel;
 import org.junit.jupiter.api.Test;
+import java.io.ByteArrayOutputStream;
+import java.io.NotSerializableException;
+import java.io.ObjectOutputStream;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -29,6 +32,17 @@ class EnhancedEntityBytecodeProviderTest {
         });
         provider.resetCaches();
         assertEquals(0, count.get());
+    }
+
+    @Test
+    void serializingTheRuntimeProviderFailsWithoutCreatingItsDelegate() throws Exception {
+        var provider = new EnhancedEntityBytecodeProvider(() -> {
+            throw new AssertionError("Serialization must not create the delegate");
+        });
+        try (var output = new ObjectOutputStream(new ByteArrayOutputStream())) {
+            var failure = assertThrows(NotSerializableException.class, () -> output.writeObject(provider));
+            assertEquals(EnhancedEntityBytecodeProvider.class.getName(), failure.getMessage());
+        }
     }
 
     @Test

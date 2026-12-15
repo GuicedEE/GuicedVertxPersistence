@@ -200,12 +200,12 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>> extends Abstra
                 install(jpaModule);
                 VertxPersistenceModule.getConnectionModules().put(connectionBaseInfo, jpaModule);
             } else {
-                throw new Exception(String.format(
+                throw new IllegalStateException(String.format(
                         "No EntityManager annotation found on class %s",
                         getClass().getName()));
             }
-        } catch (Throwable T) {
-            log.error("❌ Unable to load DB Module [{}] - {}", pu.getName(), T.getMessage(), T);
+        } catch (RuntimeException | LinkageError failure) {
+            log.error("❌ Unable to load DB Module [{}] - {}", pu.getName(), failure.getMessage(), failure);
         }
     }
 
@@ -277,7 +277,7 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>> extends Abstra
                     String value = pu.getProperties().get(o).toString();
                     jdbcProperties.put(key, value);
                 }
-            } catch (Throwable t) {
+            } catch (RuntimeException t) {
                 log.error("❌ Unable to load persistence unit properties for [{}]", pu.getName(), t);
             }
         }

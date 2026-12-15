@@ -1,5 +1,7 @@
 package com.guicedee.persistence.implementations.postgres;
 
+import static org.hibernate.cfg.JdbcSettings.DIALECT;
+
 import com.guicedee.persistence.IPropertiesEntityManagerReader;
 import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 
@@ -13,6 +15,8 @@ import java.util.Properties;
  * for Hibernate when using PostgreSQL.
  */
 public class PostgresHibernateProperties implements IPropertiesEntityManagerReader<PostgresHibernateProperties> {
+
+    private static final String POSTGRESQL = "postgresql";
 
     /**
      * Process the properties for PostgreSQL.
@@ -28,8 +32,8 @@ public class PostgresHibernateProperties implements IPropertiesEntityManagerRead
         Map<String, String> props = new HashMap<>();
 
         // Set PostgreSQL dialect if not already set
-        if (!incomingProperties.containsKey("hibernate.dialect")) {
-            incomingProperties.put("hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect");
+        if (!incomingProperties.containsKey(DIALECT)) {
+            incomingProperties.put(DIALECT, "org.hibernate.dialect.PostgreSQLDialect");
         }
 
         // Set other PostgreSQL-specific properties
@@ -84,18 +88,18 @@ public class PostgresHibernateProperties implements IPropertiesEntityManagerRead
 
         // Check the driver class
         String driverClass = props.getProperty("hibernate.connection.driver_class");
-        if (driverClass != null && driverClass.contains("postgresql")) {
+        if (driverClass != null && driverClass.contains(POSTGRESQL)) {
             return true;
         }
 
         // Check the connection URL
         String url = props.getProperty("hibernate.connection.url");
-        if (url != null && url.contains("postgresql")) {
+        if (url != null && url.contains(POSTGRESQL)) {
             return true;
         }
 
         // Check the dialect
-        String dialect = props.getProperty("hibernate.dialect");
+        String dialect = props.getProperty(DIALECT);
         if (dialect != null && dialect.contains("PostgreSQL")) {
             return true;
         }
@@ -104,7 +108,7 @@ public class PostgresHibernateProperties implements IPropertiesEntityManagerRead
         String persistenceUnitName = persistenceUnit.getName();
         return persistenceUnitName != null
                 && (persistenceUnitName.toLowerCase().contains("postgres")
-                        || persistenceUnitName.toLowerCase().contains("postgresql"));
+                        || persistenceUnitName.toLowerCase().contains(POSTGRESQL));
     }
 
     /**

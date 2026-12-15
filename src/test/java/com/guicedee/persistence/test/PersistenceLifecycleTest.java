@@ -121,6 +121,25 @@ class PersistenceLifecycleTest {
     }
 
     @Test
+    void vertxWorkerReportsInitializationErrorsToTheWaitingProvider() throws Exception {
+        var factory = factory();
+        var failure = new AssertionError("fixture-unwrap");
+        when(factory.unwrap(Mutiny.SessionFactory.class)).thenThrow(failure);
+        var service = new Service(factory, false);
+        var result = new CompletableFuture<Void>();
+        var vertx = Vertx.vertx();
+        try {
+            vertx.runOnContext(ignored -> service.start().subscribe().with(result::complete, result::completeExceptionally));
+
+            assertSame(failure, assertThrows(ExecutionException.class, () -> result.get(3, TimeUnit.SECONDS)).getCause());
+            await(service.stop());
+            verify(factory, times(1)).close();
+        } finally {
+            vertx.close().toCompletionStage().toCompletableFuture().get(3, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test
     void closeFailureIsObservableAndNotRetried() throws Exception {
         var factory = factory();
         doThrow(new IllegalStateException("fixture-close")).when(factory).close();
@@ -129,6 +148,28 @@ class PersistenceLifecycleTest {
         assertThrows(ExecutionException.class, () -> await(service.stop()));
         assertThrows(ExecutionException.class, () -> await(service.stop()));
         verify(factory, times(1)).close();
+    }
+
+    @Test
+    void interruptedDestroyRestoresTheInterruptAndLeavesCleanupRunning() throws Exception {
+        var shutdown = new PersistenceShutdown();
+        shutdown.onStartup();
+        var pool = mock(io.vertx.sqlclient.Pool.class);
+        var poolClosed = Promise.<Void>promise();
+        when(pool.close()).thenReturn(poolClosed.future());
+        PersistenceShutdown.registerOwnedPool(
+                Map.of("hibernate.vertx.pool", pool, PersistenceShutdown.OWNED_POOL, pool));
+        try {
+            Thread.currentThread().interrupt();
+            assertThrows(IllegalStateException.class, shutdown::onDestroy);
+            assertTrue(Thread.currentThread().isInterrupted());
+        } finally {
+            Thread.interrupted();
+            poolClosed.complete();
+            PersistenceShutdown.close().get(3, TimeUnit.SECONDS);
+            shutdown.onStartup();
+        }
+        verify(pool, times(1)).close();
     }
 
     @Test

@@ -120,7 +120,7 @@ public class HibernateEntityManagerProperties
      * @return the enableFetchOutsizeLadyLoad (type boolean) of this HibernateEntityManagerProperties object.
      */
     public boolean isEnableFetchOutsizeLadyLoad() {
-        return enableFetchOutsizeLadyLoad;
+        return enableFetchOutsizeLadyLoad.booleanValue();
     }
 
     /**
@@ -131,7 +131,7 @@ public class HibernateEntityManagerProperties
      * @return the showSql (type boolean) of this HibernateEntityManagerProperties object.
      */
     public boolean isShowSql() {
-        return showSql;
+        return showSql.booleanValue();
     }
 
     /**
@@ -142,7 +142,7 @@ public class HibernateEntityManagerProperties
      * @return the formatSql (type boolean) of this HibernateEntityManagerProperties object.
      */
     public boolean isFormatSql() {
-        return formatSql;
+        return formatSql.booleanValue();
     }
 
     /**
@@ -153,7 +153,7 @@ public class HibernateEntityManagerProperties
      * @return the useSqlComments (type boolean) of this HibernateEntityManagerProperties object.
      */
     public boolean isUseSqlComments() {
-        return useSqlComments;
+        return useSqlComments.booleanValue();
     }
 
     /**

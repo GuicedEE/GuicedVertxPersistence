@@ -8,6 +8,9 @@ import org.hibernate.reactive.pool.internal.SqlClientPool;
 import org.hibernate.service.spi.Configurable;
 import org.hibernate.service.spi.ServiceRegistryAwareService;
 import org.hibernate.service.spi.ServiceRegistryImplementor;
+import java.io.NotSerializableException;
+import java.io.ObjectOutputStream;
+import java.io.Serial;
 import java.sql.ResultSet;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -16,9 +19,17 @@ import java.util.concurrent.CompletionStage;
 /** Borrows the exact managed pool; PersistenceShutdown retains responsibility for closing it. */
 public final class SharedReactiveConnectionPool extends SqlClientPool
         implements Configurable, ServiceRegistryAwareService {
-    private Pool pool;
-    private SqlStatementLogger logger;
-    private final SqlExceptionHelper exceptions = new SqlExceptionHelper(false);
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    private transient Pool pool;
+    private transient SqlStatementLogger logger;
+    private final transient SqlExceptionHelper exceptions = new SqlExceptionHelper(false);
+
+    @Serial
+    private void writeObject(ObjectOutputStream stream) throws NotSerializableException {
+        throw new NotSerializableException(getClass().getName());
+    }
 
     @Override
     public void configure(Map<String, Object> settings) {

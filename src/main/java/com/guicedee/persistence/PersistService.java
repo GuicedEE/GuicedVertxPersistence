@@ -6,7 +6,6 @@ import io.smallrye.mutiny.Uni;
  * Persistence provider service. Use this to manage the overall startup and stop of the persistence
  * module(s).
  *
- * <p>TODO(user): Integrate with Service API when appropriate.
  *
  * @author dhanji@gmail.com (Dhanji R. Prasanna)
  */
