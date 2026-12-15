@@ -1,5 +1,6 @@
 package com.guicedee.persistence.test;
 
+import com.guicedee.persistence.VertxConnectionBaseInfo;
 import com.guicedee.persistence.implementations.postgres.PostgresConnectionBaseInfo;
 import com.guicedee.persistence.implementations.mysql.MySqlConnectionBaseInfo;
 import com.guicedee.persistence.implementations.oracle.OracleConnectionBaseInfo;
@@ -7,7 +8,10 @@ import com.guicedee.persistence.implementations.sqlserver.SqlServerConnectionBas
 import com.guicedee.persistence.implementations.db2.DB2ConnectionBaseInfo;
 import org.junit.jupiter.api.Test;
 
+import java.util.Set;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * Test class for verifying JDBC URL generation functionality.
@@ -15,6 +19,48 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * correctly generates JDBC URLs for different database types.
  */
 public class JdbcUrlGenerationTest {
+
+    @Test
+    void usesAnExplicitJdbcUrlEvenWithoutDriverInformation() {
+        var info = new VertxConnectionBaseInfo();
+        var jdbcUrl = "jdbc:postgresql://explicit.example.test/inventory";
+        info.setUrl(jdbcUrl);
+
+        assertEquals(jdbcUrl, info.getJdbcUrl());
+    }
+
+    @Test
+    void rejectsAnEmptyJdbcUrlWhenNoDriverWasSet() {
+        var info = new VertxConnectionBaseInfo();
+        info.setUrl("");
+
+        assertThrows(IllegalStateException.class, info::getJdbcUrl);
+    }
+
+    @Test
+    void defaultsOracleSidEndpointWhenServiceNameIsDisabled() {
+        var info = new OracleConnectionBaseInfo();
+        info.getCustomProperties().put("useServiceName", "false");
+        assertEquals("jdbc:oracle:thin:@localhost:1521", info.getJdbcUrl());
+
+        info.setDatabaseName("inventory");
+        assertEquals("jdbc:oracle:thin:@localhost:1521:inventory", info.getJdbcUrl());
+    }
+
+    @Test
+    void separatesSqlServerConnectionParametersWithSemicolons() {
+        var info = new SqlServerConnectionBaseInfo();
+        info.getCustomProperties().put("encrypt", "true");
+        info.getCustomProperties().put("applicationName", "fixture");
+        info.getCustomProperties().put("javax.persistence.jdbc.user", "app");
+        info.getCustomProperties().put("jakarta.persistence.jdbc.user", "app");
+
+        String[] parts = info.getJdbcUrl().split(";");
+
+        assertEquals("jdbc:sqlserver://localhost", parts[0]);
+        assertEquals(3, parts.length);
+        assertEquals(Set.of("encrypt=true", "applicationName=fixture"), Set.of(parts[1], parts[2]));
+    }
 
     @Test
     public void testPostgresJdbcUrlGeneration() {

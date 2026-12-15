@@ -38,6 +38,8 @@
         <project.scm.nameUrl>/GuicedEE/GuicedVertxPersistence</project.scm.nameUrl>
         <ignore.moditect>true</ignore.moditect>
         <flatten.pom>false</flatten.pom>
+        <!-- JaCoCo supplies this when the inherited coverage profile is active. -->
+        <argLine></argLine>
     </properties>
     <dependencies>
         <dependency>
@@ -210,6 +212,7 @@
                     <!-- Database integration classes bootstrap independent static contexts. -->
                     <reuseForks>false</reuseForks>
                     <argLine>
+                        @{argLine}
                         --add-reads org.jboss.logging=org.hibernate.reactive
                         --add-reads org.hibernate.orm.core=guiced.persistence.test
                         --add-exports io.vertx.sql.client/io.vertx.sqlclient.impl=org.hibernate.reactive
