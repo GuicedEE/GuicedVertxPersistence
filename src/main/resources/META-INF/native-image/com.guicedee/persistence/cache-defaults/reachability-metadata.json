@@ -1,0 +1,12 @@
+{
+  "reflection": [
+    {
+      "type": "com.hazelcast.hibernate.HazelcastCacheRegionFactory",
+      "methods": [{"name": "<init>", "parameterTypes": []}]
+    },
+    {
+      "type": "org.ehcache.jsr107.EhcacheCachingProvider",
+      "methods": [{"name": "<init>", "parameterTypes": []}]
+    }
+  ]
+}

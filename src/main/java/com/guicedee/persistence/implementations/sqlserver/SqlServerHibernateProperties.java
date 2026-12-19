@@ -113,7 +113,7 @@ public class SqlServerHibernateProperties implements IPropertiesEntityManagerRea
 
         // Check the connection URL
         String url = props.getProperty("hibernate.connection.url");
-        if (url != null && (url.contains(SQL_SERVER) || url.contains(MSSQL))) {
+        if (url != null && applicableToJdbcUrl(url)) {
             return true;
         }
 
@@ -139,5 +139,10 @@ public class SqlServerHibernateProperties implements IPropertiesEntityManagerRea
     @Override
     public Integer sortOrder() {
         return 200; // Higher than HibernateEntityManagerProperties (100)
+    }
+
+    @Override
+    public boolean applicableToJdbcUrl(String url) {
+        return url.startsWith("jdbc:" + SQL_SERVER + ":") || url.startsWith("jdbc:" + MSSQL + ":");
     }
 }

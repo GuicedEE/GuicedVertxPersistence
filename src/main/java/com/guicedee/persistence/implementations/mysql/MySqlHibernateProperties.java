@@ -112,7 +112,7 @@ public class MySqlHibernateProperties implements IPropertiesEntityManagerReader<
 
         // Check the connection URL
         String url = props.getProperty("hibernate.connection.url");
-        if (url != null && (url.contains(MYSQL) || url.contains(MARIADB))) {
+        if (url != null && applicableToJdbcUrl(url)) {
             return true;
         }
 
@@ -138,5 +138,10 @@ public class MySqlHibernateProperties implements IPropertiesEntityManagerReader<
     @Override
     public Integer sortOrder() {
         return 200; // Higher than HibernateEntityManagerProperties (100)
+    }
+
+    @Override
+    public boolean applicableToJdbcUrl(String url) {
+        return url.startsWith("jdbc:" + MYSQL + ":") || url.startsWith("jdbc:" + MARIADB + ":");
     }
 }

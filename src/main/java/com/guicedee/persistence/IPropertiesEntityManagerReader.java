@@ -26,4 +26,12 @@ public interface IPropertiesEntityManagerReader<J extends IPropertiesEntityManag
      * @return true when this reader should be used
      */
     boolean applicable(PersistenceUnitDescriptor persistenceUnit);
+
+    /**
+     * Second chance for readers skipped before the module supplied its JDBC URL.
+     * Existing readers run only in the descriptor phase unless they opt in.
+     */
+    default boolean applicableToJdbcUrl(String url) {
+        return false;
+    }
 }

@@ -123,6 +123,8 @@ public class JtaPersistService implements PersistService {
         synchronized (this) {
             emFactory = created;
         }
+        if (descriptor != null && org.hibernate.jpa.HibernatePersistenceProvider.class.getName()
+                .equals(descriptor.getProviderClassName())) return;
         Mutiny.SessionFactory reactive = created.unwrap(Mutiny.SessionFactory.class);
         synchronized (this) {
             sessionFactory = reactive;
@@ -202,6 +204,11 @@ public class JtaPersistService implements PersistService {
                     () -> new ReactiveEntityManagerFactoryBuilder(descriptor, properties));
             PersistenceDiagnostics.measure("mapping-model", persistenceUnitName, builder::metadata);
             return PersistenceDiagnostics.measure("session-factory", persistenceUnitName, builder::build);
+        }
+        if (descriptor != null && org.hibernate.jpa.HibernatePersistenceProvider.class.getName().equals(provider)) {
+            var settings = new java.util.HashMap<String, Object>();
+            properties.forEach((key, value) -> settings.put((String) key, value));
+            return org.hibernate.jpa.boot.spi.Bootstrap.getEntityManagerFactoryBuilder(descriptor, settings).build();
         }
         return PersistenceDiagnostics.measure(
                 "jpa-bootstrap",

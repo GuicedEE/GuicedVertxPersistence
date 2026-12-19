@@ -15,6 +15,8 @@ open module guiced.persistence.test {
     requires transitive com.guicedee.persistence;
     requires transitive com.sun.jna;
 
+    provides com.guicedee.client.services.IGuiceDiscovery with TestModulePostgresReactive.Model;
+
     provides IGuiceModule with
             TestModulePostgresReactive,
             TestMongoModule,

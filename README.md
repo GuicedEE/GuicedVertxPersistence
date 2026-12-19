@@ -11,7 +11,7 @@ Persistence supports explicit model discovery without ClassGraph through `IGuice
 ![Vert.X 5](https://img.shields.io/badge/Vert.x-5%2B-green)
 
 Reactive **JPA persistence** for [Guiced](https://github.com/GuicedEE) applications using **Hibernate Reactive 5.1**, **Hibernate ORM 8.0** and **Vert.x 5**.
-Extend `DatabaseModule`, point it at a `persistence.xml` unit, and the module wires a `Mutiny.SessionFactory` into Guice — fully reactive, annotation-driven, with built-in support for PostgreSQL, MySQL, SQL Server, Oracle, and DB2.
+Extend `DatabaseModule` and supply connection information in Java or `persistence.xml`. The module wires a `Mutiny.SessionFactory` into Guice — fully reactive, annotation-driven, with built-in support for PostgreSQL, MySQL, SQL Server, Oracle, and DB2.
 
 Built on [Hibernate Reactive](https://hibernate.org/reactive/) · [Vert.x SQL Client](https://vertx.io/docs/vertx-sql-client/java/) · [Google Guice](https://github.com/google/guice) · [Mutiny](https://smallrye.io/smallrye-mutiny/) · JPMS module `com.guicedee.persistence` · Java 25+
 
@@ -34,7 +34,7 @@ implementation("com.guicedee:persistence:2.7.0")
 
 ## ✨ Features
 
-- **Annotation-driven persistence units** — extend `DatabaseModule`, annotate with `@EntityManager`, and Guice wires everything from `persistence.xml`
+- **Annotation-driven persistence units** — extend `DatabaseModule`, annotate with `@EntityManager`, and optionally supply `persistence.xml`
 - **Hibernate Reactive + Mutiny** — `Mutiny.SessionFactory` is bound in Guice with full reactive session/transaction support
 - **Multi-database support** — built-in `ConnectionBaseInfo` implementations for PostgreSQL, MySQL, SQL Server, Oracle, and DB2
 - **Environment variable resolution** — `${VAR_NAME}` placeholders in `persistence.xml` properties are resolved from system properties or environment variables
@@ -91,7 +91,12 @@ performance measurements.
 
 ## 🚀 Quick Start
 
-**Step 1** — Add a `persistence.xml`:
+**Step 1** — Choose where to configure the connection
+
+Skip the XML file if your module already supplies connection details through
+`getConnectionBaseInfo`. For example, set the server, port, database name,
+username and password on the connection returned in step 2. Alternatively,
+declare the connection in `META-INF/persistence.xml` as shown below.
 
 ```xml
 <!-- src/main/resources/META-INF/persistence.xml -->
@@ -147,7 +152,7 @@ module my.app {
 The persistence library starts and stops the services installed by the module.
 The application only registers `IGuiceModule`; additional application
 `IGuicePostStartup` and `IGuicePreDestroy` providers are unnecessary. Connection
-properties remain in `persistence.xml`, with explicit Java overrides supported.
+properties can come from the module, XML, or both.
 
 ```java
 public class UserService {
@@ -330,6 +335,54 @@ The native MSSQL pool uses `MSSQLConnectOptions`; direct Vert.x connection URIs 
 | `defaultConnection` | `true` | Register as the default binding |
 
 ## ⚙️ Configuration
+
+### Persistence units with optional XML
+
+When no XML unit matches the module name, GuicedEE builds a resource-local
+Hibernate descriptor in memory. The concrete module’s JAR or classes directory
+is the persistence root. No file is written. A matching XML unit retains its
+root, provider, explicit classes, settings and exclusions. Both paths default
+to Hibernate Reactive (`hibernate.reactive=true`) and include unlisted classes.
+Use `<exclude-unlisted-classes>true</exclude-unlisted-classes>` to limit discovery.
+Use separate explicit class lists when multiple units share a root but manage
+different models.
+
+Hibernate Core’s scanning provider uses the GuicedEE ClassGraph index or, with
+`GUICEDEE_DISCOVERY_MODE=spi`, classes supplied by `IGuiceDiscovery.classes()`.
+Register that provider through JPMS or `META-INF/services` in SPI mode.
+`IPropertiesEntityManagerReader` contributes Hibernate settings. A reader that
+needs a module-generated URL can implement `applicableToJdbcUrl` to run if it
+did not already match the descriptor. `IPropertiesConnectionInfoReader` populates
+the connection itself.
+
+With Ehcache and Hibernate JCache, or the Hazelcast Hibernate region factory,
+the built-in reader enables selective second-level caching and leaves query
+caching off by default. When both are present, choose a factory explicitly with
+`hibernate.cache.region.factory_class`. Disable caching with
+`hibernate.cache.use_second_level_cache=false` or `<shared-cache-mode>NONE</shared-cache-mode>`.
+
+### Packaged persistence units
+
+**jlink.** Resolve the application and driver modules. The Hibernate scanner
+uses the application's `jrt:` root for unlisted classes. Both ClassGraph and
+explicit SPI registration work in the linked runtime. For an optional cache,
+include its modules in the image and resolve them at launch through `requires`
+or `--add-modules`. With the GuicedEE service wrappers the roots are
+`org.hibernate.orm.jcache,com.ehcache` for Ehcache and `com.hazelcast.hibernate`
+for Hazelcast. A module present in the image can still be absent from the
+running application’s module graph.
+
+**GraalVM Native Image.** Use `GUICEDEE_DISCOVERY_MODE=spi`. Register entities,
+embeddables, mapped superclasses and converters in `IGuiceDiscovery.classes()`
+and include their reflection metadata through `GuiceNativeConfiguration`.
+For example, a provider can return `List.of(User.class, Address.class)` and
+register both types with `registration.reflect(User.class, Address.class)`.
+The executable has no per-JAR code sources. Native discovery therefore includes
+registered model classes in the database module's Java module. List classes from
+other modules explicitly in XML. For several units in one module, use explicit
+class lists and `exclude-unlisted-classes=true` to keep their models separate.
+If you supply XML, include `META-INF/persistence.xml` as a native resource.
+Include optional cache modules at image build time.
 
 ### `persistence.xml` properties
 

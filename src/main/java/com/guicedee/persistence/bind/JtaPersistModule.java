@@ -128,7 +128,9 @@ public final class JtaPersistModule extends PersistModule {
 
         if (connectionBaseInfo.isDefaultConnection() && claimDefaultBinding()) {
             bind(PersistService.class).to(getKey(PersistService.class));
-            bind(Mutiny.SessionFactory.class).toProvider(ps.getSessionFactoryProvider());
+            if (connectionBaseInfo.isReactive()) {
+                bind(Mutiny.SessionFactory.class).toProvider(ps.getSessionFactoryProvider());
+            }
         }
     }
 

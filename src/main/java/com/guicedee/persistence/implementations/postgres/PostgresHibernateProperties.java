@@ -94,7 +94,7 @@ public class PostgresHibernateProperties implements IPropertiesEntityManagerRead
 
         // Check the connection URL
         String url = props.getProperty("hibernate.connection.url");
-        if (url != null && url.contains(POSTGRESQL)) {
+        if (url != null && applicableToJdbcUrl(url)) {
             return true;
         }
 
@@ -120,5 +120,10 @@ public class PostgresHibernateProperties implements IPropertiesEntityManagerRead
     @Override
     public Integer sortOrder() {
         return 200; // Higher than HibernateEntityManagerProperties (100)
+    }
+
+    @Override
+    public boolean applicableToJdbcUrl(String url) {
+        return url.startsWith("jdbc:" + POSTGRESQL + ":");
     }
 }

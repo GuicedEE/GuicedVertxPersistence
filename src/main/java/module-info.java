@@ -55,6 +55,7 @@ module com.guicedee.persistence {
     uses com.guicedee.persistence.IPropertiesConnectionInfoReader;
     uses com.guicedee.persistence.IPropertiesEntityManagerReader;
     uses org.hibernate.bytecode.spi.BytecodeProvider;
+    uses org.hibernate.boot.scan.spi.ScanningProvider;
 
     provides IGuiceConfigurator with
             GuicedConfigurator;
@@ -65,7 +66,8 @@ module com.guicedee.persistence {
             MySqlHibernateProperties,
             OracleHibernateProperties,
             PostgresHibernateProperties,
-            SqlServerHibernateProperties;
+            SqlServerHibernateProperties,
+            com.guicedee.persistence.implementations.HibernateCacheDefaults;
     provides IPropertiesConnectionInfoReader with
             com.guicedee.persistence.implementations.hibernateproperties.HibernateDefaultConnectionBaseBuilder;
     provides ServiceContributor with

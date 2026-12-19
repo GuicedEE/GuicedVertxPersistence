@@ -5,3 +5,4 @@ com.guicedee.persistence.implementations.db2.DB2HibernateProperties
 com.guicedee.persistence.implementations.mysql.MySqlHibernateProperties
 com.guicedee.persistence.implementations.oracle.OracleHibernateProperties
 com.guicedee.persistence.implementations.sqlserver.SqlServerHibernateProperties
+com.guicedee.persistence.implementations.HibernateCacheDefaults

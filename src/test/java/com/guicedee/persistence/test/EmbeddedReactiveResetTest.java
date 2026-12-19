@@ -131,6 +131,34 @@ class EmbeddedReactiveResetTest {
     }
 
     @Test
+    void moduleWithoutXmlDiscoversEntitiesAndRunsQueries() throws Exception {
+        verifyDefaults("generated", "50");
+    }
+
+    @Test
+    void partialXmlRetainsItsSettingsAndDiscoversEntities() throws Exception {
+        verifyDefaults("partial", "7");
+    }
+
+    private void verifyDefaults(String name, String batchSize) throws Exception {
+        var context = IGuiceContext.instance();
+        TestModulePostgresReactive.unitName = name;
+        try {
+            start(context);
+            var settings = context.inject().getInstance(Key.get(Map.class, Names.named(name)));
+            assertEquals("true", settings.get("hibernate.reactive"));
+            assertEquals(batchSize, settings.get("hibernate.jdbc.batch_size"));
+            var factory = context.inject().getInstance(Key.get(Mutiny.SessionFactory.class, Names.named(name)));
+            assertNotNull(factory.getMetamodel().entity(RepositoryItem.class));
+            insert(factory, 42);
+            assertEquals(42, selectValue(factory));
+        } finally {
+            context.destroy();
+            TestModulePostgresReactive.unitName = "testPostgresReactive";
+        }
+    }
+
+    @Test
     void ordinaryDestroyReleasesOwnedResourcesAndPreservesApplicationData() throws Exception {
         var context = IGuiceContext.instance();
         var callerVertx = Vertx.vertx();

@@ -4,18 +4,24 @@ import com.google.inject.AbstractModule;
 import com.google.inject.Key;
 import com.google.inject.name.Names;
 import com.guicedee.client.IGuiceContext;
+import com.guicedee.client.utils.Discovery;
 import com.guicedee.client.services.lifecycle.IGuiceModule;
 import com.guicedee.client.services.lifecycle.IGuicePostStartup;
 import com.guicedee.client.services.lifecycle.IGuicePreDestroy;
-import com.guicedee.guicedinjection.GuiceContext;
 import com.guicedee.persistence.annotations.EntityManager;
 import com.guicedee.persistence.bind.JtaPersistModule;
 import com.guicedee.persistence.bind.JtaPersistService;
 import com.guicedee.persistence.implementations.VertxPersistenceModule;
 import io.smallrye.mutiny.Uni;
-import io.vertx.core.Vertx;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.validation.constraints.NotNull;
+import jakarta.persistence.PersistenceUnitTransactionType;
+import org.hibernate.boot.archive.internal.StandardArchiveDescriptorFactory;
+import org.hibernate.boot.archive.spi.ArchiveDescriptorFactory;
+import org.hibernate.boot.scan.spi.ScanningContext;
+import org.hibernate.boot.scan.spi.ScanningProvider;
+import org.hibernate.jpa.HibernatePersistenceProvider;
+import org.hibernate.jpa.boot.internal.ParsedPersistenceXmlDescriptor;
 import lombok.extern.log4j.Log4j2;
 import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 import org.hibernate.jpa.boot.spi.PersistenceXmlParser;
@@ -24,7 +30,7 @@ import org.hibernate.reactive.provider.ReactivePersistenceProvider;
 import java.util.*;
 
 /**
- * Base Guice module that wires a persistence unit defined in persistence.xml.
+ * Base Guice module that wires a persistence unit optionally defined in persistence.xml.
  * Implementations supply the persistence unit name and build a {@link ConnectionBaseInfo}
  * from its properties.
  */
@@ -33,13 +39,15 @@ import java.util.*;
 public abstract class DatabaseModule<J extends DatabaseModule<J>> extends AbstractModule
         implements IGuiceModule<J>, IGuicePostStartup<J>, IGuicePreDestroy<J> {
 
-    private static final List<PersistenceUnitDescriptor> PersistenceUnitDescriptors = new ArrayList<>();
+    private static final Map<String, ParsedPersistenceXmlDescriptor> UNITS = new HashMap<>();
+    private static boolean descriptorsLoaded;
 
     /**
      * Resets the cached persistence unit descriptors, allowing re-parsing on the next context boot.
      */
-    public static void resetDescriptors() {
-        PersistenceUnitDescriptors.clear();
+    public static synchronized void resetDescriptors() {
+        UNITS.clear();
+        descriptorsLoaded = false;
     }
 
     /**
@@ -50,18 +58,16 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>> extends Abstra
     public static EntityManagerFactory openAdditionalReactiveFactory(String unitName, Map<?, ?> properties) {
         Objects.requireNonNull(unitName, "Persistence unit name");
         Objects.requireNonNull(properties, "Persistence properties");
-        var units = PersistenceUnitDescriptors.stream()
-                .filter(unit -> unitName.equals(unit.getName()))
-                .toList();
-        if (units.size() != 1
-                || !ReactivePersistenceProvider.class
-                        .getName()
-                        .equals(units.getFirst().getProviderClassName()))
+        ParsedPersistenceXmlDescriptor unit;
+        synchronized (DatabaseModule.class) {
+            unit = UNITS.get(unitName);
+        }
+        if (unit == null || !ReactivePersistenceProvider.class.getName().equals(unit.getProviderClassName()))
             throw new IllegalStateException("Registered reactive persistence unit required");
         if (!(properties.get("hibernate.vertx.pool") instanceof io.vertx.sqlclient.Pool)
                 || !Boolean.FALSE.equals(properties.get("hibernate.vertx.pool.shared")))
             throw new IllegalArgumentException("An explicit, nonshared Vert.x pool is required");
-        return JtaPersistService.openAdditionalReactiveFactory(unitName, properties, units.getFirst());
+        return JtaPersistService.openAdditionalReactiveFactory(unitName, properties, unit);
     }
 
     /**
@@ -71,22 +77,20 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>> extends Abstra
      * compatible because persistence start and stop are idempotent.
      */
     public DatabaseModule() {
-        if (PersistenceUnitDescriptors.isEmpty()) {
-            var parser = PersistenceXmlParser.create(Map.of(), null, null);
-            var urls = parser.getClassLoaderService().locateResources("META-INF/persistence.xml");
-            if (urls.isEmpty()) {
-                return;
-            }
-            PersistenceUnitDescriptors.addAll(com.guicedee.persistence.implementations.PersistenceDiagnostics.measure(
-                            "persistence-xml",
-                            "all",
-                            () -> com.guicedee.persistence.implementations.PersistenceDescriptorParser.parse(
-                                    urls, parser::parse))
-                    .values());
-            for (var desc : PersistenceUnitDescriptors) {
-                log.debug("📋 PU Found: {}", desc.getName());
-            }
+        loadDescriptors();
+    }
+
+    private static synchronized void loadDescriptors() {
+        if (descriptorsLoaded) return;
+        var parser = PersistenceXmlParser.create(Map.of(), null, null);
+        var urls = parser.getClassLoaderService().locateResources("META-INF/persistence.xml");
+        if (!urls.isEmpty()) {
+            var parsed = com.guicedee.persistence.implementations.PersistenceDiagnostics.measure(
+                    "persistence-xml", "all",
+                    () -> com.guicedee.persistence.implementations.PersistenceDescriptorParser.parse(urls, parser::parse));
+            parsed.forEach((name, unit) -> UNITS.put(name, (ParsedPersistenceXmlDescriptor) unit));
         }
+        descriptorsLoaded = true;
     }
 
     /**
@@ -148,14 +152,10 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>> extends Abstra
     @Override
     protected void configure() {
         log.debug("📋 Loading Database Module - {} - {}", getClass().getName(), getPersistenceUnitName());
-        Properties jdbcProperties = getJDBCPropertiesMap();
-        PersistenceUnitDescriptor pu = getPersistenceUnit();
-        if (pu == null) {
-            log.error(
-                    "❌ Unable to register persistence unit with name {} - No persistence unit containing this name was found.",
-                    getPersistenceUnitName());
-            return;
-        }
+        var pu = getPersistenceUnit();
+        Properties jdbcProperties = new Properties();
+        configurePersistenceUnitProperties(pu, jdbcProperties);
+        var deferred = new ArrayList<IPropertiesEntityManagerReader<?>>();
         @SuppressWarnings("unchecked")
         Set<IPropertiesEntityManagerReader<?>> entityManagerReaders = (Set) IGuiceContext.instance()
                 .getLoader(
@@ -164,16 +164,35 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>> extends Abstra
                         ServiceLoader.load(IPropertiesEntityManagerReader.class));
         for (IPropertiesEntityManagerReader<?> entityManagerReader : entityManagerReaders) {
             if (!entityManagerReader.applicable(pu)) {
-                continue;
-            }
-            Map<String, String> output = entityManagerReader.processProperties(pu, jdbcProperties);
-            if (output != null && !output.isEmpty()) {
-                jdbcProperties.putAll(output);
+                deferred.add(entityManagerReader);
+            } else {
+                applyReader(entityManagerReader, pu, jdbcProperties);
             }
         }
         try {
+            String provider = jdbcProperties.getProperty("jakarta.persistence.provider",
+                    jdbcProperties.getProperty("javax.persistence.provider", pu.getProviderClassName()));
+            boolean defaultProvider = provider == null || provider.isBlank();
+            String reactiveProvider = ReactivePersistenceProvider.class.getName();
+            String ormProvider = HibernatePersistenceProvider.class.getName();
+            boolean reactive = defaultProvider
+                    ? Boolean.parseBoolean(jdbcProperties.getProperty("hibernate.reactive", "true"))
+                    : reactiveProvider.equals(provider);
+            jdbcProperties.putIfAbsent("hibernate.reactive", Boolean.toString(reactive));
+            pu.setProviderClassName(defaultProvider ? (reactive ? reactiveProvider : ormProvider) : provider);
+
             ConnectionBaseInfo connectionBaseInfo = getConnectionBaseInfo(pu, jdbcProperties);
+            Objects.requireNonNull(connectionBaseInfo, "DatabaseModule must supply connection information");
+            if (defaultProvider && !connectionBaseInfo.isReactive()) {
+                pu.setProviderClassName(ormProvider);
+                jdbcProperties.put("hibernate.reactive", "false");
+            } else if (ormProvider.equals(pu.getProviderClassName()) || reactiveProvider.equals(pu.getProviderClassName())) {
+                connectionBaseInfo.setReactive(reactive);
+            }
             PersistenceShutdown.registerOwnedPool(jdbcProperties);
+            if (ormProvider.equals(pu.getProviderClassName()) || reactiveProvider.equals(pu.getProviderClassName())) {
+                discoverClasses(pu, jdbcProperties);
+            }
             connectionBaseInfo.populateFromProperties(pu, jdbcProperties);
             String jdbcUrl = connectionBaseInfo.getJdbcUrl();
             // Hibernate Reactive's Oracle parser expects @host:port/service, while
@@ -183,6 +202,9 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>> extends Abstra
                     : jdbcUrl;
             jdbcProperties.put("hibernate.connection.url", persistenceUrl);
             connectionBaseInfo.setUrl(jdbcUrl);
+            for (var reader : deferred) {
+                if (reader.applicableToJdbcUrl(persistenceUrl)) applyReader(reader, pu, jdbcProperties);
+            }
 
             if (connectionBaseInfo.getJndiName() == null) {
                 connectionBaseInfo.setJndiName(getJndiMapping());
@@ -210,7 +232,7 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>> extends Abstra
     }
 
     /**
-     * Returns the persistence unit name as defined in persistence.xml.
+     * Returns the persistence unit name, whether or not declared in persistence.xml.
      *
      * @return the persistence unit name to load
      */
@@ -231,27 +253,72 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>> extends Abstra
     /**
      * Finds the persistence unit descriptor matching {@link #getPersistenceUnitName()}.
      *
-     * @return the descriptor or null when not found
+     * @return the XML descriptor or an in-memory unit rooted at this module
      */
-    private PersistenceUnitDescriptor getPersistenceUnit() {
-        for (PersistenceUnitDescriptor PersistenceUnitDescriptor : PersistenceUnitDescriptors) {
-            if (PersistenceUnitDescriptor.getName().equals(getPersistenceUnitName())) {
-                return PersistenceUnitDescriptor;
-            }
+    private ParsedPersistenceXmlDescriptor getPersistenceUnit() {
+        String name = Objects.requireNonNull(getPersistenceUnitName(), "Persistence unit name");
+        synchronized (DatabaseModule.class) {
+            loadDescriptors();
+            var existing = UNITS.get(name);
+            if (existing != null) return existing;
+            var source = getClass().getProtectionDomain().getCodeSource();
+            var unit = new ParsedPersistenceXmlDescriptor(source == null ? null : source.getLocation());
+            unit.setName(name);
+            unit.setTransactionType(PersistenceUnitTransactionType.RESOURCE_LOCAL);
+            unit.setExcludeUnlistedClasses(false);
+            UNITS.put(name, unit);
+            return unit;
         }
-        return null;
     }
 
-    /**
-     * Builds a properties map for the active persistence unit.
-     *
-     * @return the persistence unit properties
-     */
-    @NotNull
-    private Properties getJDBCPropertiesMap() {
-        Properties jdbcProperties = new Properties();
-        configurePersistenceUnitProperties(getPersistenceUnit(), jdbcProperties);
-        return jdbcProperties;
+    // Hibernate 8's direct descriptor builder consumes the managed names without scanning the root.
+    private void discoverClasses(ParsedPersistenceXmlDescriptor unit, Properties settings) {
+        if (unit.isExcludeUnlistedClasses()) return;
+        // Native Image collapses code sources into the executable. Its resource: URLs are
+        // not archive roots. Keep explicit discovery scoped to the database module instead.
+        if ("runtime".equals(System.getProperty("org.graalvm.nativeimage.imagecode"))) {
+            addNativeClasses(unit, getClass().getModule(), Discovery.registeredClasses());
+            return;
+        }
+        var root = unit.getPersistenceUnitRootUrl();
+        if (root == null) return;
+        var context = new ScanningContext() {
+            @Override
+            public Map<Object, Object> getProperties() {
+                return settings;
+            }
+
+            @Override
+            public ArchiveDescriptorFactory getArchiveDescriptorFactory() {
+                return StandardArchiveDescriptorFactory.INSTANCE;
+            }
+        };
+        ServiceLoader.load(ScanningProvider.class).findFirst().ifPresent(provider -> {
+            var discovered = provider.builderScanner(context).scan(root).discoveredClasses();
+            var listed = new HashSet<>(unit.getManagedClassNames());
+            unit.addClasses(discovered.stream().filter(name -> !listed.contains(name)).sorted().toList());
+        });
+    }
+
+    private static void addNativeClasses(ParsedPersistenceXmlDescriptor unit, Module owner, List<Class<?>> types) {
+        var listed = new HashSet<>(unit.getManagedClassNames());
+        var discovered = new TreeSet<String>();
+        for (Class<?> type : types) {
+            if (type.getModule() != owner || listed.contains(type.getName())) continue;
+            if (type.isAnnotationPresent(jakarta.persistence.Entity.class)
+                    || type.isAnnotationPresent(jakarta.persistence.Embeddable.class)
+                    || type.isAnnotationPresent(jakarta.persistence.MappedSuperclass.class)
+                    || type.isAnnotationPresent(jakarta.persistence.Converter.class)) {
+                discovered.add(type.getName());
+            }
+        }
+        unit.addClasses(List.copyOf(discovered));
+    }
+
+    private static void applyReader(IPropertiesEntityManagerReader<?> reader, PersistenceUnitDescriptor unit,
+            Properties properties) {
+        var output = reader.processProperties(unit, properties);
+        if (output != null) properties.putAll(output);
     }
 
     /**

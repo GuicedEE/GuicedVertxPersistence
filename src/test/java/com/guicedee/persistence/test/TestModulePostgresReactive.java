@@ -28,9 +28,20 @@ public class TestModulePostgresReactive extends TestModulePostgres {
         jdbcProperties.putAll(extraPersistenceProperties);
     }
 
+    /** Exercise explicit discovery without masking a broken ClassGraph scan. */
+    public static final class Model implements com.guicedee.client.services.IGuiceDiscovery<Model> {
+        @Override
+        public java.util.Collection<Class<?>> classes() {
+            return com.guicedee.client.utils.Discovery.isSpiOnly()
+                    ? java.util.List.of(RepositoryItem.class) : java.util.List.of();
+        }
+    }
+
+    static volatile String unitName = "testPostgresReactive";
+
     @Override
     protected String getPersistenceUnitName() {
-        return "testPostgresReactive";
+        return unitName;
     }
 
     @Override

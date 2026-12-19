@@ -116,7 +116,7 @@ public class OracleHibernateProperties implements IPropertiesEntityManagerReader
 
         // Check the connection URL
         String url = props.getProperty("hibernate.connection.url");
-        if (url != null && url.contains(ORACLE)) {
+        if (url != null && applicableToJdbcUrl(url)) {
             return true;
         }
 
@@ -140,5 +140,10 @@ public class OracleHibernateProperties implements IPropertiesEntityManagerReader
     @Override
     public Integer sortOrder() {
         return 200; // Higher than HibernateEntityManagerProperties (100)
+    }
+
+    @Override
+    public boolean applicableToJdbcUrl(String url) {
+        return url.startsWith("jdbc:" + ORACLE + ":");
     }
 }

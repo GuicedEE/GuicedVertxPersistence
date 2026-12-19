@@ -180,4 +180,9 @@
         </properties>
     </persistence-unit>
 
+    <persistence-unit name="partial">
+        <properties>
+            <property name="hibernate.jdbc.batch_size" value="7"/>
+        </properties>
+    </persistence-unit>
 </persistence>
