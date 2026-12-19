@@ -743,6 +743,26 @@ public class UserRepositoryTest {
 }
 ```
 
+### Hibernate Data repositories with PostgreSQL
+
+Run `mvn test "-Dtest=PostgresContainerResetTest#repositoryPages"` with Docker available.
+Hibernate Processor generates `_ItemRepository` and the Jakarta Data metamodel
+`_RepositoryItem` during test compilation. [ItemRepository](src/test/java/com/guicedee/persistence/test/ItemRepository.java)
+declares reactive finders. Each query uses the stateless session supplied by the
+Guice-managed Hibernate Reactive factory.
+
+```java
+Order<RepositoryItem> order = Order.by(_RepositoryItem.score.desc(), _RepositoryItem.id.asc());
+Uni<CursoredPage<RepositoryItem>> first = factory.withStatelessSession(session ->
+        new _ItemRepository(session).keyed(PageRequest.ofSize(2), order));
+```
+
+The [PostgreSQL test](src/test/java/com/guicedee/persistence/test/PostgresContainerResetTest.java)
+uses `Limit` with a dynamic `Sort`, requests page two with a total count, and follows
+forward and backward cursors. The unique ID gives equal scores a stable order.
+Inserting a higher score between requests shifts offsets while the cursor still
+resumes immediately after the last score and ID pair.
+
 ## 🤝 Contributing
 
 Issues and pull requests are welcome — please add tests for new database adapters, connection options, or SPI implementations.

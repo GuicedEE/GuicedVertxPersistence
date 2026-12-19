@@ -39,6 +39,7 @@ open module guiced.persistence.test {
     requires io.vertx.cassandra.client;
     // requires org.postgresql.jdbc;
 
+    requires jakarta.data;
     requires jakarta.persistence;
     requires jdk.httpserver;
     requires org.junit.jupiter.api;

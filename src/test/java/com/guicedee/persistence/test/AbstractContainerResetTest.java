@@ -95,6 +95,10 @@ abstract class AbstractContainerResetTest {
     private Vertx adminVertx;
     private Pool admin;
 
+    void executeAdmin(String sql) throws Exception {
+        await(admin.query(sql).execute());
+    }
+
     @BeforeEach
     void freshContext() throws Exception {
         IGuiceContext.instance().destroy();
@@ -128,6 +132,12 @@ abstract class AbstractContainerResetTest {
                 await(adminVertx.close());
             }
         }
+    }
+
+    Mutiny.SessionFactory startFactory() throws Exception {
+        var context = IGuiceContext.instance();
+        start(context);
+        return context.inject().getInstance(factoryKey());
     }
 
     private void start(IGuiceContext context) throws Exception {

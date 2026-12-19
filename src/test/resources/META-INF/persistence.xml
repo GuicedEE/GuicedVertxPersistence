@@ -27,6 +27,7 @@
 
     <persistence-unit name="testPostgresReactive" transaction-type="RESOURCE_LOCAL">
         <provider>org.hibernate.reactive.provider.ReactivePersistenceProvider</provider>
+        <class>com.guicedee.persistence.test.RepositoryItem</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
         <properties>
             <!-- SQL logging properties -->

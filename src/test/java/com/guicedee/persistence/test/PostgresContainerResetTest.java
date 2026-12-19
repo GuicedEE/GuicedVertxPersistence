@@ -1,13 +1,20 @@
 package com.guicedee.persistence.test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
 import io.vertx.core.Vertx;
 import io.vertx.pgclient.PgBuilder;
 import io.vertx.pgclient.PgConnectOptions;
 import io.vertx.sqlclient.Pool;
 import io.vertx.sqlclient.PoolOptions;
+import jakarta.data.Limit;
+import jakarta.data.Order;
+import jakarta.data.page.PageRequest;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -20,6 +27,40 @@ class PostgresContainerResetTest extends AbstractContainerResetTest {
             .withDatabaseName(PostgresTest.POSTGRES_DATABASE)
             .withUsername(PostgresTest.POSTGRES_USER)
             .withPassword(PostgresTest.POSTGRES_PASSWORD);
+
+    @Test
+    void repositoryPages() throws Exception {
+        executeAdmin("drop table if exists repository_item");
+        executeAdmin("create table repository_item (id int primary key, score int not null)");
+        executeAdmin("insert into repository_item values (1,10),(2,20),(3,20),(4,30),(5,20)");
+        var factory = startFactory();
+        var limited = ReactiveDatabaseTestSupport.await(() -> factory.withStatelessSession(session ->
+                new _ItemRepository(session).limited(Limit.of(2), _RepositoryItem.id.desc())));
+        assertEquals(List.of(5, 4), limited.stream().map(item -> item.id).toList());
+
+        // The unique id breaks ties even when equal scores span two pages.
+        Order<RepositoryItem> order = Order.by(_RepositoryItem.score.desc(), _RepositoryItem.id.asc());
+        var offset = ReactiveDatabaseTestSupport.await(() -> factory.withStatelessSession(session ->
+                new _ItemRepository(session).offset(PageRequest.ofPage(2, 2, true), order)));
+        assertEquals(5, offset.totalElements());
+        assertEquals(List.of(3, 5), offset.stream().map(item -> item.id).toList());
+
+        var first = ReactiveDatabaseTestSupport.await(() -> factory.withStatelessSession(session ->
+                new _ItemRepository(session).keyed(PageRequest.ofSize(2), order)));
+        assertEquals(List.of(4, 2), first.stream().map(item -> item.id).toList());
+        // Shift the offset while leaving the cursor's remaining rows unchanged.
+        executeAdmin("insert into repository_item values (6,40)");
+        var second = ReactiveDatabaseTestSupport.await(() -> factory.withStatelessSession(session ->
+                new _ItemRepository(session).keyed(first.nextPageRequest(), order)));
+        assertEquals(List.of(3, 5), second.stream().map(item -> item.id).toList());
+        var last = ReactiveDatabaseTestSupport.await(() -> factory.withStatelessSession(session ->
+                new _ItemRepository(session).keyed(second.nextPageRequest(), order)));
+        assertEquals(List.of(1), last.stream().map(item -> item.id).toList());
+        assertFalse(last.hasNext());
+        var previous = ReactiveDatabaseTestSupport.await(() -> factory.withStatelessSession(session ->
+                new _ItemRepository(session).keyed(last.previousPageRequest(), order)));
+        assertEquals(List.of(3, 5), previous.stream().map(item -> item.id).toList());
+    }
 
     @BeforeAll
     static void connectionSettings() {
