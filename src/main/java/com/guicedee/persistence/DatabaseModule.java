@@ -155,6 +155,7 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>> extends Abstra
         var pu = getPersistenceUnit();
         Properties jdbcProperties = new Properties();
         configurePersistenceUnitProperties(pu, jdbcProperties);
+        applyPropertyDefaults(jdbcProperties);
         var deferred = new ArrayList<IPropertiesEntityManagerReader<?>>();
         @SuppressWarnings("unchecked")
         Set<IPropertiesEntityManagerReader<?>> entityManagerReaders = (Set) IGuiceContext.instance()
@@ -336,6 +337,14 @@ public abstract class DatabaseModule<J extends DatabaseModule<J>> extends Abstra
      * @param pu             The persistence unit
      * @param jdbcProperties The final properties map
      */
+    protected static void applyPropertyDefaults(Properties properties) {
+        for (String key : java.util.List.of("hibernate.reactive", "hibernate.accessor.strategy",
+                "guicedee.persistence.optimize_enhanced_entities")) {
+            String configured = com.guicedee.client.Environment.getSystemPropertyOrEnvironment(key);
+            if (configured != null) properties.putIfAbsent(key, configured);
+        }
+    }
+
     protected void configurePersistenceUnitProperties(PersistenceUnitDescriptor pu, Properties jdbcProperties) {
         if (pu != null) {
             try {
